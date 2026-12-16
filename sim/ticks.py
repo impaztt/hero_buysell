@@ -55,7 +55,18 @@ def load_days(data_dir, code):
     return dict(sorted(days.items()))
 
 
+MAX_JUMP = 0.03                  # 연속한 두 체결의 값 차이가 이보다 크면 자료가 깨진 날로 본다
+
+
+def broken(rows):
+    """연속한 두 체결이 MAX_JUMP 넘게 벌어진 곳의 수. 0이 아니면 그날 자료는 쓰지 않는다.
+
+    키움 틱차트 2026-11-23 자료에 다음 날 체결이 섞여 있었다(값이 15% 뛴다). 실제 거래에서는 이런 건너뜀이 없다.
+    """
+    return sum(1 for (_, a, _), (_, b, _) in zip(rows, rows[1:]) if abs(b - a) > a * MAX_JUMP)
+
+
 def to_levels(rows, tick):
-    """체결가 열 → 칸 번호 열. 호가 단위에 맞지 않는 값이 있으면 그 개수도 돌려준다."""
+    """체결가 열 → 칸 번호 열. 호가 단위에 맞지 않는 값(중간가 체결)은 빼고 그 개수를 같이 돌려준다."""
     bad = sum(1 for _, p, _ in rows if p % tick)
-    return [round(p / tick) for _, p, _ in rows], bad
+    return [p // tick for _, p, _ in rows if p % tick == 0], bad

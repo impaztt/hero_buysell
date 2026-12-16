@@ -30,15 +30,24 @@ def main():
     ap.add_argument("--fee", type=float, default=G.FEE, help="한쪽 수수료율")
     a = ap.parse_args()
 
-    days = T.load_days(a.dir, a.code)
+    paths, info = load_paths(a.dir, a.code, a.tick)
+    print_tables(paths, info, a)
+
+
+def load_paths(data_dir, code, tick):
+    """체결 파일을 읽어 날짜별 요약을 찍고 (날짜순 경로, [(날짜, 시가, 종가)])를 돌려준다."""
+    days = T.load_days(data_dir, code)
     if not days:
-        raise SystemExit("체결 파일이 없습니다: %s (collect 폴더의 수집 프로그램을 먼저 실행)" % a.dir)
+        raise SystemExit("체결 파일이 없습니다: %s (collect 폴더의 수집 프로그램을 먼저 실행)" % data_dir)
 
     paths, info = [], []
-    print("자료: %s · %d거래일 (%s ~ %s)" % (a.code, len(days), min(days), max(days)))
+    print("자료: %s · %d거래일 (%s ~ %s)" % (code, len(days), min(days), max(days)))
     print("날짜      출처          체결 수   시가    종가    등락   하루 범위(칸)  값이 바뀐 체결")
     for d, (src, rows) in days.items():
-        lv, bad = T.to_levels(rows, a.tick)
+        if T.broken(rows):
+            print("%s  %-12s  자료 이상(값이 %d%% 넘게 건너뛴 곳 %d군데) — 제외" % (d, src, T.MAX_JUMP * 100, T.broken(rows)))
+            continue
+        lv, bad = T.to_levels(rows, tick)
         path = G.unit_path(lv)
         if len(path) < 2:
             print("%s  %-12s  값 변화가 없어 건너뜀" % (d, src))
@@ -49,11 +58,10 @@ def main():
         paths.append(path)
         print("%s  %-12s %7d  %6d  %6d  %+5.2f%%  %6d       %5.1f%%%s" % (
             d, src, len(rows), o, c, (c / o - 1) * 100, max(lv) - min(lv), chg / len(rows) * 100,
-            "  ※ 호가 단위에 안 맞는 값 %d건" % bad if bad else ""))
+            "  (중간가 체결 %d건 뺌)" % bad if bad else ""))
     if not paths:
         raise SystemExit("쓸 수 있는 날이 없습니다.")
-
-    print_tables(paths, info, a)
+    return paths, info
 
 
 def print_tables(paths, info, a):

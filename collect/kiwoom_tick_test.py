@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """키움 REST API 틱차트(ka10079)로 과거 틱이 며칠치 나오는지 확인하고, 나오는 만큼 파일로 받는다.
 
-준비
-  1) 키움 REST API(openapi.kiwoom.com) 사용 신청 → 지금 쓰는 PC의 공인 IP 등록 → 앱키·시크릿키 발급
-  2) 이 파일 옆에 kiwoom_keys.txt 를 만들고 첫 줄에 앱키, 둘째 줄에 시크릿키를 적는다(남에게 보내지 않는다)
-  3) 파이썬 3.9 이상(추가 설치 없음)
+준비(둘 중 하나)
+  가) 키움 공식 CLI — 키를 파일에 두지 않는다(권장)
+      1) 키움 REST API(openapi.kiwoom.com) 사용 신청 → 앱키·시크릿키 발급
+      2) 터미널에서 직접: kiwoomcli setup   (키는 OS 자격 증명 저장소에 들어간다)
+      3) 실행: uvx --from kwcli python collect/kiwoom_tick_test.py
+  나) 키 파일 — 파이썬 3.9 이상, 추가 설치 없음
+      이 파일 옆에 kiwoom_keys.txt 를 만들고 첫 줄에 앱키, 둘째 줄에 시크릿키를 적는다(실전 키, 남에게 보내지 않는다)
+      실행: python collect/kiwoom_tick_test.py
 
 사용
-  python kiwoom_tick_test.py              KODEX 레버리지(122630), 과거로 최대 30거래일
-  python kiwoom_tick_test.py 122630 5     5거래일만
+  … kiwoom_tick_test.py              KODEX 레버리지(122630), 과거로 최대 30거래일
+  … kiwoom_tick_test.py 122630 5     5거래일만
   도중에 Ctrl+C로 멈춰도 그때까지 받은 날은 저장된다.
 
 결과
@@ -29,6 +33,7 @@ BASE = "https://api.kiwoom.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data")
 GAP = 0.5          # 요청 간격(초). 제한에 걸리면 스스로 늦춘다
+WAIT = 3           # 제한에 걸렸을 때 쉬는 시간(초)
 
 
 def keys():
@@ -59,10 +64,64 @@ def call(path, body, headers):
             return {"return_code": -1, "return_msg": txt[:300]}, {}, e.code
 
 
+BODY = {"tic_scope": "1", "upd_stkpc_tp": "0"}      # 1틱, 수정주가 아님
+
+
+def key_fetcher(code):
+    """키 파일(또는 환경변수)로 직접 호출. 실전 서버."""
+    ak, sk = keys()
+    j, _, st = call("/oauth2/token", {"grant_type": "client_credentials", "appkey": ak, "secretkey": sk}, {})
+    tok = j.get("token")
+    if not tok:
+        sys.exit("접근토큰 발급 실패(HTTP %s): %s\n → IP 등록과 앱키를 확인하세요." % (st, j.get("return_msg") or j))
+
+    def fetch(cont, nkey):
+        j, h, st = call("/api/dostk/chart", dict(BODY, stk_cd=code),
+                        {"authorization": "Bearer " + tok, "api-id": "ka10079", "cont-yn": cont, "next-key": nkey})
+        rc = j.get("return_code")
+        if st == 429 or rc == 5:
+            return "limit", [], "N", "", ""
+        if rc not in (0, None) or st != 200:
+            return "error", [], "N", "", "서버 오류(HTTP %s, return_code %s): %s" % (st, rc, j.get("return_msg"))
+        return "ok", j.get("stk_tic_chart_qry") or [], h.get("cont-yn", "N"), h.get("next-key", ""), ""
+    return fetch, "키 파일 · 실전 서버"
+
+
+def sdk_fetcher(code):
+    """kiwoomcli setup으로 등록한 키를 키움 공식 SDK로 쓴다. SDK가 없으면 None."""
+    try:
+        from kiwoom import KiwoomError, describe_selection, get_client
+        from kiwoom.core.errors import RateLimitError
+    except ImportError:
+        return None
+    try:
+        sel = describe_selection()
+        client = get_client()
+    except Exception as e:  # noqa: BLE001
+        sys.exit("등록된 키움 계좌가 없습니다: %s\n → 터미널에서 직접 kiwoomcli setup 을 실행하세요." % e)
+
+    def fetch(cont, nkey):
+        try:
+            r = client.fetch_page(api_id="ka10079", path="/api/dostk/chart", body=dict(BODY, stk_cd=code),
+                                  cont_yn=cont if nkey else None, next_key=nkey or None)
+        except RateLimitError:
+            return "limit", [], "N", "", ""
+        except (KiwoomError, OSError) as e:
+            return "error", [], "N", "", "%s: %s" % (type(e).__name__, e)
+        c = r.continuation
+        return "ok", r.body.get("stk_tic_chart_qry") or [], "Y" if c.has_next else "N", c.next_key or "", ""
+    return fetch, "키움 CLI 등록 계좌(%s) · %s 서버" % (sel.profile or "-", "실전" if sel.mode == "real" else "모의")
+
+
 def num(s):
     """'+51225' '-51225' ' 51225' → 51225"""
     s = str(s or "").strip().lstrip("+-")
     return int(float(s)) if s else 0
+
+
+def hms(t):
+    """'HHMMSS' → 초"""
+    return int(t[:2]) * 3600 + int(t[2:4]) * 60 + int(t[4:6])
 
 
 def save_day(code, day, rows):
@@ -81,22 +140,28 @@ def main():
     args = sys.argv[1:]
     code = next((a for a in args if len(a) == 6 and a.isdigit()), "122630")
     max_days = next((int(a) for a in args if a.isdigit() and len(a) < 6), 30)
-    ak, sk = keys()
-    j, _, st = call("/oauth2/token", {"grant_type": "client_credentials", "appkey": ak, "secretkey": sk}, {})
-    tok = j.get("token")
-    if not tok:
-        sys.exit("접근토큰 발급 실패(HTTP %s): %s\n → IP 등록과 앱키를 확인하세요." % (st, j.get("return_msg") or j))
-    print("접근토큰 발급 완료. %s 틱차트를 과거로 받습니다(최대 %d거래일)." % (code, max_days))
+    fetch, via = sdk_fetcher(code) or key_fetcher(code)
+    print("%s — %s 틱차트를 과거로 받습니다(최대 %d거래일)." % (via, code, max_days))
+    collect(fetch, code, max_days, via)
+
+
+def collect(fetch, code, max_days, via=""):
+    """fetch(cont, nkey) → (상태 ok/limit/error, 화면 rows, cont-yn, next-key, 오류 문구)를 과거로 이어 부른다."""
 
     days = {}            # 날짜 → [(정렬키, 시각, 가격, 수량)]
     order = []           # 받은 날짜 순서(최신 → 과거)
     done = []            # 저장을 끝낸 날: (날짜, 건수, 수량합, 첫 시각, 끝 시각)
-    cont, nkey, pages, seq, why, gap = "N", "", 0, 0, "", GAP
+    cont, nkey, pages, seq, why, gap, limits = "N", "", 0, 0, "", GAP, 0
     page_size = None
+    broken = {}          # 날짜 → 과거로 받는 중에 시각이 1분 넘게 미래로 되돌아간 횟수
+    prev_tm = ""
     t0 = time.time()
 
     def flush(day):
         rows = days.pop(day)
+        if day in broken:           # 서버가 다른 시간대의 체결을 섞어 보낸 날은 쓰지 않는다
+            print("  %s 저장 안 함: 시각 순서가 어긋난 곳 %d군데(서버 자료 이상)" % (day, broken[day]))
+            return
         save_day(code, day, rows)
         ts = sorted(r[1] for r in rows)
         done.append((day, len(rows), sum(r[3] for r in rows), ts[0], ts[-1]))
@@ -104,17 +169,19 @@ def main():
 
     try:
         while True:
-            j, h, st = call("/api/dostk/chart", {"stk_cd": code, "tic_scope": "1", "upd_stkpc_tp": "0"},
-                            {"authorization": "Bearer " + tok, "api-id": "ka10079", "cont-yn": cont, "next-key": nkey})
-            rc = j.get("return_code")
-            if st == 429 or rc == 5:            # 요청 제한: 늦추고 다시
+            status, page, c2, nk, msg = fetch(cont, nkey)
+            if status == "limit":               # 요청 제한: 늦추고 다시
+                limits += 1
+                if limits > 20:
+                    why = "요청 제한이 계속됨 — 잠시 뒤 다시 실행"
+                    break
                 gap = min(gap * 1.5, 5.0)
-                time.sleep(3)
+                time.sleep(WAIT)
                 continue
-            if rc not in (0, None) or st != 200:
-                why = "서버 오류(HTTP %s, return_code %s): %s" % (st, rc, j.get("return_msg"))
+            if status != "ok":
+                why = msg
                 break
-            page = j.get("stk_tic_chart_qry") or []
+            limits = 0
             pages += 1
             if page_size is None:
                 page_size = len(page)
@@ -126,6 +193,9 @@ def main():
                 if len(tm) < 14:
                     continue
                 d, t = tm[:8], tm[8:14]
+                if prev_tm[:8] == d and hms(t) - hms(prev_tm[8:14]) > 60:
+                    broken[d] = broken.get(d, 0) + 1
+                prev_tm = tm
                 if d not in days:
                     if order and order[-1] in days and d < order[-1]:
                         flush(order[-1])           # 더 과거 날짜로 넘어갔으니 앞 날짜는 끝난 것
@@ -136,7 +206,7 @@ def main():
             if len(done) >= max_days:
                 why = "요청한 %d거래일을 다 받음(더 과거가 있을 수 있음 — 숫자를 키워 다시 실행)" % max_days
                 break
-            cont, nk = h.get("cont-yn", "N"), h.get("next-key", "")
+            cont = c2
             if cont != "Y" or not nk:
                 why = "서버가 연속조회 끝을 알림(cont-yn=%s) — 여기가 조회 한계" % cont
                 break
@@ -151,14 +221,15 @@ def main():
     except KeyboardInterrupt:
         why = "사용자가 멈춤"
     partial = ""
-    for d in list(days):                 # 끝까지 못 받은 마지막 날(가장 과거)은 일부만 있을 수 있다
-        if why.startswith("요청한") or why == "사용자가 멈춤":
+    at_end = why.startswith(("서버가", "연속조회"))      # 서버가 끝이라고 알린 경우만 마지막 날을 저장한다
+    for d in list(days):                 # 그 밖에는 끝까지 못 받은 마지막 날(가장 과거)이 일부만 있을 수 있다
+        if at_end:
+            flush(d)
+        else:
             partial = d
             days.pop(d)
-        else:
-            flush(d)
 
-    lines = ["키움 틱차트(ka10079) 과거 조회 확인 — 종목 %s" % code,
+    lines = ["키움 틱차트(ka10079) 과거 조회 확인 — 종목 %s · %s" % (code, via),
              "실행: %s · 화면 %d개(한 화면 %s건) · %.0f초" % (time.strftime("%Y-%m-%d %H:%M"), pages, page_size, time.time() - t0),
              "멈춘 이유: " + why]
     if done:
@@ -172,8 +243,11 @@ def main():
         lines.append("받은 날 없음")
     if partial:
         lines.append("(%s 은 일부만 받아 저장하지 않음)" % partial)
+    for d in sorted(broken):
+        lines.append("(%s 은 시각 순서가 어긋난 곳이 %d군데 — 서버 자료 이상으로 저장하지 않음)" % (d, broken[d]))
     txt = "\n".join(lines)
-    open(os.path.join(HERE, "kiwoom_tick_result.txt"), "w", encoding="utf-8").write(txt + "\n")
+    with open(os.path.join(HERE, "kiwoom_tick_result.txt"), "w", encoding="utf-8") as f:
+        f.write(txt + "\n")
     print("\n" + txt)
     print("\n요약은 kiwoom_tick_result.txt, 틱 파일은 data 폴더에 있습니다.")
 

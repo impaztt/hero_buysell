@@ -8,18 +8,25 @@ KODEX 레버리지(122630)를 호가 4·5·6칸 간격으로 사고파는 격자
 
 | 단계 | 내용 | 상태 |
 | --- | --- | --- |
-| 1. 수집 | 키움 과거 틱 + 장중 실시간 체결·호가 기록 | **여기** — 프로그램은 있고, 실제 서버에서 아직 안 돌려 봄 |
-| 2. 검증 | 실제 틱으로 4·5·6칸 매매 계산 | 시뮬레이터 준비됨, 자료 대기 |
+| 1. 수집 | 키움 과거 틱 + 장중 실시간 체결·호가 기록 | 과거 틱 20거래일(2026-11-19 ~ 12-16) 받음. 서버가 주는 한계가 20거래일이다 |
+| 2. 검증 | 실제 틱으로 4·5·6칸 매매 계산 | **여기** — 사용자의 규칙을 처음 계산함: 시험한 모든 조합이 손실 |
 | 3. 모의투자 | 키움 모의 서버에서 주문까지 | 2단계에서 남을 때만 시작 |
 | 4. 실전 소액 | 손실 한도를 넣고 실전 | 3단계 결과가 시뮬레이션과 맞을 때만 |
 
-지금까지의 결론: 1분봉으로 만든 **가상 틱**에서는 모든 칸 수에서 손실이었다. 사용자는 "실제 틱 데이터를 보고 판단해야 한다"고 했고, 그 판단은 아직 나오지 않았다. 손실 결론도, 이익 기대도 확정이 아니다.
+지금까지의 결론(2026-12-17): **실제 틱 19거래일에서 사용자의 규칙은 시험한 모든 조합이 손실이었다**(낙관적 체결에서도, 손절을 넣어도). 산 묶음의 96~98%가 익절로 끝나지만 매매 한 번당 평균은 −19 ~ −91원이다(왕복 수수료 약 16원). 수치와 한계는 `docs/handoff.md` §4-2. 다만 19일은 짧고, "오른다고 판단되는 기준"은 한 가지만 시험했다. 사용자가 이 결과를 보고 어떻게 할지는 아직 정하지 않았다. 그 전의 1분봉 **가상 틱** 계산(격자, 모든 칸 수 손실)은 참고용이다.
+
+사용자가 시험하려는 규칙(2026-12-16에 다시 설명): **가격이 조금 오른다고 판단되면 사고, 사자마자 4~5칸 위에 매도를 건다. 팔릴 때까지 기다리지 않고 가격이 움직일 때마다 이것을 계속 반복한다.** `sim/signal_sim.py`가 이 규칙이다("오른다"의 기준은 우선 "체결가가 직전 저점에서 3·5·8칸 이상 상승"으로 두었고, 사용자가 다른 기준을 말하면 바꾼다). 처음 만든 `sim/grid_sim.py`는 "내려올 때마다 사는" 격자라서 사용자의 규칙과 다르다. 비교용으로 남겨 둔다.
+
+**실제 틱에서 확인한 것(2026-12-16 밤)**: 체결가는 한 칸씩 움직이지 않는다. 매수호가와 매도호가 사이가 여러 칸 벌어져 있고 체결이 그 둘을 오가서, 값이 바뀐 체결의 43%가 2칸 이상 건너뛴다. 체결가를 한 칸씩 이어 붙인 경로로 "그 사이 값에 샀다"고 계산하면 결과가 부풀려진다. `sim/signal_sim.py`는 실제 체결 열을 그대로 쓰고 주문 지연 1초를 넣었다. `sim/grid_sim.py`는 아직 이어 붙인 경로를 쓰므로 실제 틱 결과를 그대로 믿지 않는다(`docs/handoff.md` §7).
 
 ## 바로 다음 할 일
 
-1. 사용자가 키움 REST API 앱키를 발급받으면 `python collect/kiwoom_tick_test.py` 실행 → **과거 틱이 며칠치 나오는지** 확인(문서에 없어서 실행해 봐야 안다).
-2. 받은 파일로 `python -m sim.run_real` 실행 → 4·5·6칸 결과를 있는 그대로 보고.
-3. 과거 틱이 짧게만 나오면 장중 실시간 기록(`collect/kis_tick_recorder.py` 또는 키움 실시간 API)을 매일 돌려 쌓는다.
+키는 사용자의 맥에 등록돼 있다(실전). 다른 PC에서는 사용자가 **자기 터미널에서 직접** `kiwoomcli setup`을 실행해야 한다.
+
+1. 사용자에게 결과를 보고했다. **사용자의 결정을 기다린다**: 다른 "오르는 기준"을 시험할지, 여기서 멈출지. 2단계에서 남지 않으면 3·4단계(주문)는 만들지 않는다.
+2. 자료를 더 쌓으려면 20거래일이 지나기 전에 `uvx --from kwcli python collect/kiwoom_tick_test.py`를 다시 돌린다(전체 약 50분, 이미 있는 날은 덮어쓴다).
+3. 체결가를 정확히 따지려면 호가가 필요하다. 장중에 `kiwoomcli domestic streams trades|orderbook --code 122630 --watch --output <파일>.jsonl`로 기록할 수 있다(이 출력을 읽는 코드는 아직 없다). `collect/kis_tick_recorder.py`도 있다.
+4. `sim/grid_sim.py`(격자)를 실제 체결 단위 + 주문 지연으로 고치면 격자도 실제 틱으로 볼 수 있다(아직 안 함).
 
 ## 절대 규칙
 
@@ -47,24 +54,34 @@ KODEX 레버리지(122630)를 호가 4·5·6칸 간격으로 사고파는 격자
 
 ## 폴더
 
-- `collect/kiwoom_tick_test.py` — 키움 틱차트(ka10079)를 과거로 이어 받아 `collect/data/kiwoom_ticks_<종목>_<날짜>.csv`로 저장. 표준 라이브러리만 사용.
+- `collect/kiwoom_tick_test.py` — 키움 틱차트(ka10079)를 과거로 이어 받아 `collect/data/kiwoom_ticks_<종목>_<날짜>.csv`로 저장. 키움 공식 SDK가 있는 환경(`uvx --from kwcli python …`)에서는 `kiwoomcli setup`으로 등록한 키를 쓰고, 없으면 키 파일(`kiwoom_keys.txt`)을 쓴다.
 - `collect/kis_tick_recorder.py` — 한국투자증권 실시간 체결·10단계 호가 기록, `today` 모드는 당일 체결 일괄 조회. `pip install websockets` 필요.
-- `sim/grid_sim.py` — 시뮬레이터 본체. `sim/ticks.py` — 체결 파일 읽기. `sim/run_real.py` — 실제 틱으로 실행. `sim/synth.py`, `sim/run_synth.py` — 1분봉 가상 틱(참고용).
+- `sim/signal_sim.py`, `sim/run_signal.py` — **사용자의 규칙**: 오르는 신호에 사서 몇 칸 위에 판다.
+- `sim/grid_sim.py`, `sim/run_real.py` — 격자(내려올 때마다 매수). `sim/ticks.py` — 체결 파일 읽기. `sim/synth.py`, `sim/run_synth.py` — 1분봉 가상 틱(참고용).
 - `tests/` — `python -m unittest discover -s tests`
 
 ## 명령
 
 ```bash
-python collect/kiwoom_tick_test.py              # 122630, 과거 최대 30거래일
-python collect/kiwoom_tick_test.py 122630 5     # 5거래일만
-python -m sim.run_real                          # 4·5·6칸, 묶음 100개
+uvx --from kwcli python collect/kiwoom_tick_test.py            # 122630, 과거 최대 30거래일(CLI에 등록한 키 사용)
+uvx --from kwcli python collect/kiwoom_tick_test.py 122630 5   # 5거래일만
+python -m sim.run_signal                        # 신호 3·5·8칸 × 익절 4·5·6칸, 묶음 100개
+python -m sim.run_signal --up 3 --g 5 --stop 10 # 신호 3칸, 익절 5칸, 손절 10칸
+python -m sim.run_signal --days                 # 날짜별 손익도 같이
+python -m sim.run_real                          # 격자 4·5·6칸, 묶음 100개
 python -m sim.run_real --lots 10 --mult 1.5     # 물타기(내려갈수록 1.5배, 10단계)
-python -m sim.run_synth                         # 실제 틱이 없을 때 참고용
+python -m sim.run_synth                         # 격자, 실제 틱이 없을 때 참고용
 python -m unittest discover -s tests
 ```
 
 ## 키움 공식 자료
 
 - 공식 저장소: https://github.com/Kiwoom-Securities/Kiwoom-REST-API (SDK `kiwoom/`, 예제 `examples/`, 전체 명세 `kiwoom/_data/kiwoom_api_spec.json`)
-- 공식 CLI: `pip install kwcli` → 명령 이름은 `kiwoomcli`. `kiwoomcli setup`이 키를 OS 자격 증명 저장소에 넣는다(Python 3.13 이상).
-- 수집 프로그램을 공식 SDK(`from kiwoom import get_client`)로 바꾸면 키를 텍스트 파일에 둘 필요가 없어진다. 바꿀 만한 개선이지만 아직 안 했다.
+- 안내: https://openapi.kiwoom.com/guide/ai (화면이 스크립트로 그려져 본문은 저장소의 `SETUP-CLI.md`, `llms.txt`로 확인했다)
+- 공식 CLI: `uv tool install kwcli` → 명령 이름은 `kiwoomcli`(Python 3.13 이상은 uv가 알아서 받는다). 실행 파일은 `~/.local/bin/kiwoomcli`에 놓이고, 그 폴더가 PATH에 없으면 전체 경로로 부른다.
+- `kiwoomcli setup`은 키를 화면에 보이지 않게 입력받아 OS 자격 증명 저장소에 넣는다. 대화형 터미널에서만 되므로 **사용자가 직접** 실행한다. 확인은 `kiwoomcli auth list`, `kiwoomcli doctor`(키 값은 나오지 않는다).
+- 틱 관련 명령(도움말로 확인, 실제 호출은 아직 안 해 봄)
+  - `kiwoomcli domestic candles stock-tick --code 122630 --interval 1 --pages N --format jsonl` — 과거 틱(ka10079). `--pages 0`은 끝까지 받지만 모두 메모리에 모았다가 한 번에 내고 요청 제한에 걸리면 전부 잃는다. 긴 조회는 `collect/kiwoom_tick_test.py`를 쓴다.
+  - `kiwoomcli domestic streams trades|orderbook --code 122630 --watch --output <파일>.jsonl` — 실시간 체결·호가 잔량 기록.
+  - `kiwoomcli spec show ka10079` — 명세 조회(키 없이 된다).
+- CLI와 함께 SDK(`from kiwoom import get_client`)가 설치된다. 수집 프로그램은 이것으로 CLI에 등록한 키를 쓴다.

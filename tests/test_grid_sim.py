@@ -102,6 +102,16 @@ class Ticks(unittest.TestCase):
         self.assertEqual(days["20261216"], ("ticks", [(93000, 50020, 7)]))
         self.assertEqual(T.to_levels(rows, 5), ([10000, 10002, 10001], 0))
 
+    def test_midpoint_prints_are_dropped(self):
+        rows = [(90000, 50000, 1), (90000, 50002, 1), (90001, 50005, 1)]       # 50002 = 중간가 체결
+        self.assertEqual(T.to_levels(rows, 5), ([10000, 10001], 1))
+
+    def test_broken_day(self):
+        ok = [(90000, 50000, 1), (90001, 50600, 1), (90002, 49900, 1)]         # 1.2%, 1.4% — 실제로 있는 크기
+        bad = [(90000, 46710, 1), (90001, 53855, 1), (90001, 46710, 1)]        # 다른 날 체결이 섞임
+        self.assertEqual(T.broken(ok), 0)
+        self.assertEqual(T.broken(bad), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
