@@ -1,0 +1,24 @@
+# 비밀 정보 — 절대 올리지 않는다
+*_keys.txt
+*keys*.txt
+kis_token.json
+*token*.json
+.env
+.env.*
+!.env.example
+
+# 수집한 자료와 결과
+data/
+collect/data/
+kiwoom_tick_result.txt
+*.pkl
+
+# 개발 도구
+__pycache__/
+*.pyc
+.venv/
+venv/
+.idea/
+*.iml
+.vscode/
+.DS_Store
