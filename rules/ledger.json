@@ -1,0 +1,200 @@
+{
+  "note": "fit_until 20261216: 여기 적힌 규칙은 모두 2026-12-16까지의 자료로 정했다(정한 날은 12-17 장중이고, 그날의 체결은 쓰지 않았다). 그래서 12-17이 첫 새 날이다.",
+  "entries": [
+    {
+      "file": "rules/v2.json",
+      "code": "122630",
+      "queue": 0,
+      "fit_until": "20261216",
+      "note": "평균가 아래면 그날 중단"
+    },
+    {
+      "file": "rules/v3.json",
+      "code": "122630",
+      "queue": 0,
+      "fit_until": "20261216",
+      "note": "규칙 찾기가 19일에 맞춘 것"
+    },
+    {
+      "file": "rules/k1.json",
+      "code": "233740",
+      "queue": 100000,
+      "fit_until": "20261216",
+      "note": "코스닥150레버리지, 평균가 아래면 그날 중단"
+    },
+    {
+      "file": "rules/k2.json",
+      "code": "233740",
+      "queue": 100000,
+      "fit_until": "20261216",
+      "note": "코스닥150레버리지, 하루 +0.3%면 그만"
+    },
+    {
+      "file": "rules/k3.json",
+      "code": "233740",
+      "queue": 100000,
+      "fit_until": "20261216",
+      "note": "코스닥150레버리지, 작게 시작해서 확인되면 늘림"
+    },
+    {
+      "file": "rules/k4.json",
+      "code": "233740",
+      "queue": 100000,
+      "fit_until": "20261216",
+      "daily_json": "collect/data/pup_233740.json",
+      "note": "코스닥150레버리지, 오를 확률 0.60 이상인 날만 + 평균가 아래면 중단"
+    },
+    {
+      "file": "rules/k5.json",
+      "code": "233740",
+      "queue": 100000,
+      "fit_until": "20261216",
+      "daily_json": "collect/data/pup_233740.json",
+      "note": "코스닥150레버리지, 고른 날만: 확률 0.60↑ + 5일 급락 뒤 제외 + 오르면 익절 30칸 + 평균가 아래면 중단"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "p": "pup2",
+      "th": 0.52,
+      "stop": 0,
+      "size": 3,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "개선판(기본): 확률 0.52 이상인 날만 시가 → 종가, 넣는 돈은 출렁임에 맞춤"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "p": "pup2",
+      "th": 0.5,
+      "stop": 0,
+      "size": 3,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "기준을 0.50으로 낮춘 것"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "p": "pup2",
+      "th": 0.55,
+      "stop": 0,
+      "size": 3,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "기준을 0.55로 올린 것"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "p": "pup2",
+      "th": 0.52,
+      "stop": 0,
+      "size": 0,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "기본과 같되 늘 전부 넣음(비교용)"
+    },
+    {
+      "file": "rules/k6.json",
+      "code": "233740",
+      "queue": 100000,
+      "fit_until": "20261216",
+      "note": "코스닥150레버리지, 틱띠기 + 1분봉 RSI 20 이하 물타기 탈출(상쇄형) + 평균가 아래면 중단"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "when": "pup2 >= 0.434 and gap_diff >= -0.132",
+      "stop_vol": 0.75,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "11·12월 맞춤 구조 ①: 오를 확률 0.434 이상 + 밤사이 간격이 KODEX 레버리지보다 약하지 않은 날, 시가 → 종가, 손절 하루 폭의 0.75배"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "when": "pup2 >= 0.434 and gap_diff >= -0.132",
+      "after": 5,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "같은 조건으로 09:05에 사는 현실판 ②"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "when": "pup2 >= 0.434 and gap_diff >= -0.132",
+      "stop_vol": 0.75,
+      "vexit": [
+        30,
+        1.0
+      ],
+      "reent": 2,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "①+ 개선판: ①과 같은 날, 시가에 사고 평균가 아래로 내려가면 정리 · 위로 오면 다시 삼(§4-17)"
+    },
+    {
+      "type": "hold",
+      "code": "233740",
+      "when": "pup2 >= 0.434 and gap_diff >= -0.132",
+      "stop_vol": 0.75,
+      "vexit": [
+        30,
+        1.0
+      ],
+      "reent": 2,
+      "after_s": 30,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "②+ 개선판을 시가가 찍힌 30초 뒤에 사는 현실판"
+    },
+    {
+      "type": "ride",
+      "code": "233740",
+      "when": "pup2 >= 0.434",
+      "ent": 70,
+      "f": 0.6,
+      "v": 2.5,
+      "ex": "close",
+      "stop": 0.5,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "RSI·수급 타기: 오를 확률 0.434 이상인 날, 1분봉 RSI 70 돌파 + 거래량 2.5배 + 수급 0.6에 사서 장 끝까지(§4-18)"
+    },
+    {
+      "type": "ride",
+      "code": "233740",
+      "ent": 70,
+      "f": 0.6,
+      "v": 2.5,
+      "ex": "close",
+      "stop": 0.5,
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "RSI·수급 타기: 날을 고르지 않고 모든 날(비교용)"
+    },
+    {
+      "type": "dip",
+      "code": "233740",
+      "set": {},
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "RSI 과매도 분할매매 원안: RSI 25 아래면 1분마다 사고 25 · 50 · 75에서 3분의 1씩 판다(§4-21)"
+    },
+    {
+      "type": "dip",
+      "code": "233740",
+      "set": {
+        "regime": "m60",
+        "stop": 0.5,
+        "stop_ref": "first",
+        "enter": "open"
+      },
+      "daily_json": "collect/data/pup_233740.json",
+      "fit_until": "20261216",
+      "note": "RSI 과매도 분할매매 고도화 3: 시가 위에서 난 과매도만, 추세별로 팔기, 손절"
+    }
+  ]
+}

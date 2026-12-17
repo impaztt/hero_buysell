@@ -6,6 +6,7 @@
   today_<종목>_<날짜>.csv          한투 당일 체결 조회: time, price, qty, ...
 
 정규장 연속매매(09:00:00 ~ 15:19:59) 체결만 쓴다. 15:20 이후는 종가 동시호가라 격자 매매가 불가능하다.
+수능일처럼 장이 1시간 늦게 열리고 늦게 닫는 날(10:00 ~ 16:30, 예: 2026-11-19)은 16:19:59까지 쓴다(16시 이후 체결이 있으면 그런 날로 본다).
 """
 import csv
 import glob
@@ -18,6 +19,7 @@ SOURCES = (                      # (파일 접두어, 시각 열, 가격 열, �
     ("today", "time", "price", "qty"),
 )
 OPEN, CLOSE = 90000, 152000      # HHMMSS, [OPEN, CLOSE)
+LATE_CLOSE = 162000              # 1시간 늦게 닫는 날의 CLOSE
 
 
 def _num(s):
@@ -26,15 +28,17 @@ def _num(s):
 
 def load_file(path, tcol, pcol, qcol):
     """한 파일 → [(HHMMSS, 가격 원, 수량)] (정규장 연속매매만, 파일 순서 유지)."""
-    rows = []
+    raw = []
     with open(path, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             try:
                 t, p, q = _num(r[tcol]), _num(r[pcol]), _num(r[qcol])
             except (KeyError, ValueError):
                 continue
-            if OPEN <= t < CLOSE and p > 0:
-                rows.append((t, p, q))
+            if p > 0:
+                raw.append((t, p, q))
+    close = LATE_CLOSE if any(160000 <= t < 170000 for t, _, _ in raw) else CLOSE
+    rows = [x for x in raw if OPEN <= x[0] < close]
     if rows and rows[0][0] > rows[-1][0]:      # 최신→과거 순서면 뒤집는다
         rows.reverse()
     return rows
