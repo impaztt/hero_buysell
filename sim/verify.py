@@ -230,6 +230,54 @@ def v3_web(P, TH):
     return ok
 
 
+def v3s_sapal():
+    """사팔사팔: 웹페이지의 계산(spRun)을 sim.sapal.run_days(= signal_sim.run)와 맞댄다."""
+    from sim import sapal as SP
+    page = os.path.join(ROOT, "web", "out", "index.html")
+    if not os.path.exists(CHROME) or not os.path.exists(os.path.join(ROOT, "web", "out", "data", "s_index.js")):
+        print("   크롬 또는 사팔사팔 자료가 없어 건너뜀")
+        return None
+    cases = [["233740", {}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)],
+             ["122630", {"up": 5, "g": 6, "stop": 10, "lots": 20}, dict(up=5, g=6, n_lots=20, stop=10, fill="through", fee=SP.KR_FEE)],
+             ["TQQQ", {}, dict(up=0.1, g=0.2, n_lots=100, stop=0, fill="through", fee=0.0007, pct=True)],
+             ["SQQQ", {"upP": 0.2, "gP": 0.3, "fill": "touch", "usFee": 0.25}, dict(up=0.2, g=0.3, n_lots=100, stop=0, fill="touch", fee=0.0025, pct=True)],
+             ["233740", {"nb": {"vwap_hi": 0, "quiet": 0.4, "rsi5": 70, "vwap_lo": 2}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)],
+             ["122630", {"nb": {"vwap_hi": 0, "drop30": 1, "late": 300}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)]]
+    tmp = tempfile.mkdtemp()
+    shutil.copytree(os.path.join(ROOT, "web", "out", "data"), os.path.join(tmp, "data"))
+    js = ("<pre id=\"vout\"></pre><script>window.addEventListener('load', () => setTimeout(async () => { const out = {};"
+          "for (const [ix, [c, prm]] of %s.entries()) { Object.assign(st.sp, { up: 3, g: 5, stop: 0, upP: 0.1, gP: 0.2, stopP: 0, lots: 100, fill: 'through', usFee: 0.07 }, prm); st.sp.fon = {}; st.sp.flt = {};"
+          "for (const k in (prm.nb || {})) { st.sp.fon[k] = true; st.sp.flt[k] = prm.nb[k]; } SPR.clear();"
+          "const R = await spRun(c); out[ix] = { sum: R.sum, n: R.rows.length, buys: R.buys, wr: R.wr }; }"
+          "document.getElementById('vout').textContent = JSON.stringify(out); }, 2500));</script>") % json.dumps([[c, prm] for c, prm, _ in cases])
+    with open(page, encoding="utf-8") as f:
+        open(os.path.join(tmp, "v.html"), "w", encoding="utf-8").write(f.read().replace("</body>", js + "</body>"))
+    r = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--allow-file-access-from-files", "--user-data-dir=" + os.path.join(tmp, "prof"),
+                        "--virtual-time-budget=60000", "--dump-dom", "file://" + os.path.join(tmp, "v.html") + "#sapal"], capture_output=True, text=True, timeout=300)
+    shutil.rmtree(tmp, ignore_errors=True)
+    m = re.search(r'<pre id="vout">(.*?)</pre>', r.stdout, re.S)
+    if not m or not m.group(1).strip():
+        print("   웹페이지에서 값을 못 받음")
+        return False
+    import html
+    W = json.loads(html.unescape(m.group(1)))
+    ok = True
+    from sim import sapal_top as ST
+    for ix, (c, prm, kw) in enumerate(cases):
+        days = SP.kr_days(c) if c in SP.KR else SP.us_days(c)
+        if prm.get("nb"):                                                   # 사지 않는 조건을 켠 경우: sapal_top.run_skip + sapal.Feats
+            mins, flt = SP.kr_minutes(c), {k: (-v if k in ("vwap_lo", "drop30") else v) for k, v in prm["nb"].items()}
+            pr = [ST.run_skip(day, kw["up"], kw["g"], kw["n_lots"], 0, kw["fill"], kw["fee"], SP.nobuy(SP.Feats(day, mins[d]), flt)) for d, tk, day in days]
+            sm = {"sum": sum(r[0] for r in pr), "days": len(pr), "buys": sum(r[1] for r in pr) / len(pr)}
+        else:
+            sm = SP.summary(SP.run_days(days, **kw))
+        w = W[str(ix)]
+        good = abs(sm["sum"] - w["sum"]) < 1e-6 and sm["days"] == w["n"] and abs(sm["buys"] - w["buys"]) < 1e-6
+        ok &= good
+        print("   %-7s %-40s 파이썬 %+.6f%% · %d일 · 하루 %.2f번 | 웹 %+.6f%% · %d일 · %.2f번 %s" % (c, json.dumps(prm, ensure_ascii=False), sm["sum"], sm["days"], sm["buys"], w["sum"], w["n"], w["buys"], "" if good else "← 어긋남!"))
+    return ok
+
+
 # ── V4 ──
 def v4_data(P):
     from collect.naver_etf import unfinished_day
@@ -269,7 +317,7 @@ def v4_data(P):
         dd = [d for d in tv if d in D and len(tv[d]) >= 300]
         (diff if sum(abs(tv[d][0][1] - D[d][0]) > 0.5 for d in dd) > len(dd) // 2 else same).append(c)
     print("   1분봉(키움) 첫 값 = 일봉(네이버) 시가: %d종목 같음, %d종목 다름(분배금을 주는 종목: 네이버 일봉은 고친 값, %s). 1분봉은 15:19에 끝나 종가 동시호가가 없다" % (len(same), len(diff), " ".join(diff)))
-    return not any(bad.values()) and worst < 0.1 and dif == 0 and not miss
+    return not any(bad.values()) and worst < 0.5 and dif == 0 and not miss      # 분배금 보정 반올림: 1천 원대 종목의 2019 ~ 2020년에 0.27%까지(TIGER 200 건설)
 
 
 # ── V5 ──
@@ -377,7 +425,8 @@ def main():
     res = {}
     steps = [("V1 오를 가능성이 뒤의 자료를 쓰지 않는가", v1_cut, a.cut), ("V2 해마다의 기준이 뒤의 자료를 쓰지 않는가", lambda: v2_th(P, R, days), True),
              ("V2b 새 기본 규칙의 두 기준도 그런가", v2b_plan, True),
-             ("V3 웹페이지 계산 = 따로 짠 계산", lambda: v3_web(P, TH), a.web), ("V4 자료", lambda: v4_data(P), True),
+             ("V3 웹페이지 계산 = 따로 짠 계산", lambda: v3_web(P, TH), a.web),
+             ("V3s 사팔사팔 웹 계산 = signal_sim", v3s_sapal, a.web), ("V4 자료", lambda: v4_data(P), True),
              ("V5 '잘 맞음' 등급이 뒤에도 통하는가", v5_grade, True), ("V6 늦게 사는 비용의 크기", lambda: v6_slip(P, days), True),
              ("V9 틀까지 해마다 고르면", lambda: v9_struct(P, R, days), True)]
     for name, fn, on in steps:

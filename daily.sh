@@ -11,6 +11,12 @@ step "틱(두 종목, 이틀치)"
 uvx --from kwcli python collect/kiwoom_tick_test.py 122630 2 | tail -4
 uvx --from kwcli python collect/kiwoom_tick_test.py 233740 2 | tail -4
 
+step "사팔사팔 국내 틱(레버리지 · 인버스 넷, 이틀치)"
+for c in 233160 114800 252670 251340; do uvx --from kwcli python collect/kiwoom_tick_test.py $c 2 | tail -1; done
+
+step "사팔사팔 미국 1분봉(야후, 최근 약 30일을 받아 쌓음)"
+python3 collect/yahoo_minute.py | tail -3
+
 step "관심 종목 1분봉(이미 받은 날 뒤만)"
 for c in $(python3 -c "import json; print(' '.join(x['code'] for x in json.load(open('web/watchlist.json', encoding='utf-8'))['codes']))"); do
   printf '%s ' "$c"; uvx --from kwcli python collect/kiwoom_minute.py "$c" --recent | head -1

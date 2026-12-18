@@ -199,6 +199,32 @@ def live_minutes(data, day):
     return out
 
 
+def build_sapal(out_dir, data="collect/data"):
+    """사팔사팔(§4-41) 자료: data/s_index.js(종목 목록 · 기본 설정 성적)와 data/s_<종목>.js(날마다의 체결 사건, sim.sapal.pack).
+    국내는 실제 틱, 미국은 1분봉을 네 값으로 펼친 근사."""
+    from sim import sapal as SP
+    lst, files = [], 0
+    items = [(c, nm, lev, grp, "kr") for c, (nm, lev, grp) in SP.KR.items()] + [(c, nm, lev, ("미국 인버스" if lev < 0 else "미국 %d배" % lev), "us") for c, (nm, lev) in SP.us_codes().items()]
+    for code, nm, lev, grp, mk in items:
+        days = SP.kr_days(code, data) if mk == "kr" else SP.us_days(code, data)
+        if not days:
+            continue
+        if mk == "kr":
+            rows = SP.run_days(days, 3, 5, 100, 0, "through", SP.KR_FEE)
+        else:
+            rows = SP.run_days(days, 0.1, 0.2, 100, 0, "through", SP.US_FEE, pct=True)
+        sm = SP.summary(rows)
+        lst.append({"c": code, "n": nm, "lev": lev, "grp": grp, "mk": mk, "tk": days[-1][1], "nd": len(days), "first": days[0][0], "last": days[-1][0],
+                    "p0": round(days[-1][2][1][0] * days[-1][1], 4), "def": {k: round(v, 4) for k, v in sm.items()}})
+        with open(os.path.join(out_dir, "s_%s.js" % code), "w", encoding="utf-8") as f:
+            mins = SP.kr_minutes(code, data) if mk == "kr" else SP.us_minutes(code, data)
+            f.write("window.SCH=window.SCH||{};window.SCH[%s]=%s;" % (json.dumps(code), json.dumps(SP.pack(days, mins), separators=(",", ":"))))
+        files += 1
+    with open(os.path.join(out_dir, "s_index.js"), "w", encoding="utf-8") as f:
+        f.write("window.SAPAL=" + json.dumps({"made": datetime.date.today().isoformat(), "list": lst}, ensure_ascii=False, separators=(",", ":")) + ";")
+    return files
+
+
 def load_th(data):
     """보정 규칙의 해마다의 기준(sim/recal.py가 만든 collect/data/recal.json). 없으면 받아 둔 긴 일봉으로 그 자리에서 고르고, 그것도 없으면 0.55."""
     path = os.path.join(data, "recal.json")
@@ -272,13 +298,14 @@ def build(data="collect/data", start="20220101"):     # 2022년 1월부터(§4-3
     core = {"built": datetime.date.today().isoformat(), "first": first, "days": days, "go": [int(g) for g in go], "wc": [int(w) for w in wc], "wc2": wc2, "pb": PB, "th": TH, "dec": dec, "live": live, "list": lst}
     with open(os.path.join(OUT, "data", "core.js"), "w", encoding="utf-8") as f:
         f.write("window.CORE=" + json.dumps(core, ensure_ascii=False, separators=(",", ":")) + ";")
+    nsp = build_sapal(os.path.join(OUT, "data"), data)
     body = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     open(os.path.join(OUT, "artifact.html"), "w", encoding="utf-8").write(body)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(
         '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + body + "</body></html>")
     size = sum(os.path.getsize(os.path.join(OUT, "data", f)) for f in os.listdir(os.path.join(OUT, "data")))
-    print("%s ~ %s %d거래일(새 기본으로 하는 날 %d일 · 보정 %d일 · 예전 조건 %d일), 종목 %d개, 하루 그림이 있는 종목 %d개, 자료 %.1fMB(파일 %d개) → %s" % (
-        days[0], days[-1], len(days), sum(gc), sum(gcal), sum(go), len(lst), nmin, size / 1e6, len(os.listdir(os.path.join(OUT, "data"))), os.path.join(OUT, "index.html")))
+    print("%s ~ %s %d거래일(새 기본으로 하는 날 %d일 · 보정 %d일 · 예전 조건 %d일), 종목 %d개, 하루 그림이 있는 종목 %d개, 사팔사팔 종목 %d개, 자료 %.1fMB(파일 %d개) → %s" % (
+        days[0], days[-1], len(days), sum(gc), sum(gcal), sum(go), len(lst), nmin, nsp, size / 1e6, len(os.listdir(os.path.join(OUT, "data"))), os.path.join(OUT, "index.html")))
     if live:
         say = {1.0: "한다(시가에 산다)", 0.5: "절반만 한다", 0.0: "쉰다(사지 않는다)"}
         print("오늘 %s%s: 새 기본 %s · 보정 규칙 %s(오를 확률 %.2f, 올해 기준 %.2f 이상) · 예전 조건 %s | 오늘 값이 있는 종목 %d개. 합계에는 넣지 않았다" % (
