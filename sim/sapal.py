@@ -21,6 +21,7 @@
 import argparse
 import base64
 import csv
+import math
 import os
 import statistics as stt
 
@@ -105,7 +106,10 @@ class Feats:
     분 = (체결 초 − 첫 분의 초) // 60. 끝난 분의 값만 쓰고 지금 값 p를 더한다(RSI). 평균가는 끝난 분까지의 누적 평균가.
       rsi5 · rsi14  1분 종가(그 분 마지막 체결) 와일더 RSI + 지금 값   vwap  누적 평균가 대비 %   from_open  첫 체결 대비 %
       rng_pos  지금까지 저점 0 ~ 고점 1   vola  직전 10분의 (고 − 저) ÷ 종가 평균 %   ret30  30분 전 종가 대비 %
-      vol1  직전 1분 거래량 ÷ 그 앞 20분 평균   tod  첫 분 뒤 몇 분"""
+      vol1  직전 1분 거래량 ÷ 그 앞 20분 평균   tod  첫 분 뒤 몇 분
+      ema20  1분 종가 20분 지수평균(EMA, 끝난 분까지) 대비 %   pctb  볼린저 %B(끝난 20분 종가의 평균 ± 2 × 표준편차, 0 = 아래 띠 · 1 = 위 띠)
+      macd  MACD 히스토그램(EMA 12 − EMA 26 − 그 9분 EMA, 끝난 분까지) ÷ 지금 값 %   stoch  스토캐스틱 %K(끝난 14분의 고 · 저와 지금 값)
+      hi_gap  그날 지금까지의 고점에서 몇 % 아래   ret5  5분 전 종가 대비 %"""
 
     def __init__(self, day, mins):
         secs, lv = day[0], day[1]
@@ -138,6 +142,22 @@ class Feats:
             sv += vol[m]
             spv += vol[m] * vw[m]
             self.cvw.append(spv / sv if sv else cl[m])
+        self.hi_m, self.lo_m = hi, lo
+        ema = {}
+        for k in (12, 20, 26):
+            a, e, out = 2 / (k + 1), cl[0], []
+            for m in range(n):
+                e = cl[m] if m == 0 else a * cl[m] + (1 - a) * e
+                out.append(e)
+            ema[k] = out
+        self.ema20 = ema[20]
+        self.macd, self.sig = [], []
+        sg = 0.0
+        for m in range(n):
+            mc = ema[12][m] - ema[26][m]
+            sg = mc if m == 0 else 0.2 * mc + 0.8 * sg
+            self.macd.append(mc)
+            self.sig.append(sg)
         self.ag, self.al = {}, {}
         for k in (5, 14):
             ag, al, x, y = [], [], 0.0, 0.0
@@ -173,12 +193,30 @@ class Feats:
         base = self.vol[max(0, m - 21):max(0, m - 1)]
         f["vol1"] = self.vol[m - 1] / (sum(base) / len(base)) if m >= 2 and base and sum(base) else 1.0
         f["tod"] = (t - self.t0) / 60
+        f["ema20"] = (p / self.ema20[m - 1] - 1) * 100 if m >= 1 else 0.0
+        if m >= 20:
+            w = self.cl[m - 20:m]
+            mu = sum(w) / 20
+            sd = math.sqrt(sum((v - mu) * (v - mu) for v in w) / 20)
+            f["pctb"] = (p - (mu - 2 * sd)) / (4 * sd) if sd > 0 else 0.5
+        else:
+            f["pctb"] = 0.5
+        f["macd"] = (self.macd[m - 1] - self.sig[m - 1]) / p * 100 if m >= 1 else 0.0
+        if m >= 1:
+            hh = max(max(self.hi_m[max(0, m - 14):m]), p)
+            ll = min(min(self.lo_m[max(0, m - 14):m]), p)
+            f["stoch"] = (p - ll) / (hh - ll) * 100 if hh > ll else 50.0
+        else:
+            f["stoch"] = 50.0
+        f["hi_gap"] = (self.mx[i] - p) / p * 100
+        f["ret5"] = (p / self.cl[m - 5] - 1) * 100 if m >= 5 else 0.0
         return f
 
 
 # 웹페이지 '사지 않는 조건'과 같은 이름 · 방향
 NOBUY = {"vwap_hi": ("vwap", ">=", 0.0), "vwap_lo": ("vwap", "<=", -2.0), "open_hi": ("from_open", ">=", 1.0), "rng_hi": ("rng_pos", ">=", 0.6), "quiet": ("vola", "<=", 0.4),
-         "rsi5": ("rsi5", ">=", 70.0), "rsi14": ("rsi14", ">=", 70.0), "drop30": ("ret30", "<=", -1.0), "volx": ("vol1", ">=", 2.0), "late": ("tod", ">=", 300.0)}
+         "rsi5": ("rsi5", ">=", 70.0), "rsi14": ("rsi14", ">=", 70.0), "drop30": ("ret30", "<=", -1.0), "volx": ("vol1", ">=", 2.0), "late": ("tod", ">=", 300.0),
+         "ema_hi": ("ema20", ">=", 0.3), "bb_hi": ("pctb", ">=", 1.0), "macd_dn": ("macd", "<=", 0.0), "stoch_hi": ("stoch", ">=", 80.0), "near_hi": ("hi_gap", "<=", 0.1), "jump5": ("ret5", ">=", 1.0)}
 
 
 def nobuy(F, flt):

@@ -242,7 +242,8 @@ def v3s_sapal():
              ["TQQQ", {}, dict(up=0.1, g=0.2, n_lots=100, stop=0, fill="through", fee=0.0007, pct=True)],
              ["SQQQ", {"upP": 0.2, "gP": 0.3, "fill": "touch", "usFee": 0.25}, dict(up=0.2, g=0.3, n_lots=100, stop=0, fill="touch", fee=0.0025, pct=True)],
              ["233740", {"nb": {"vwap_hi": 0, "quiet": 0.4, "rsi5": 70, "vwap_lo": 2}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)],
-             ["122630", {"nb": {"vwap_hi": 0, "drop30": 1, "late": 300}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)]]
+             ["122630", {"nb": {"vwap_hi": 0, "drop30": 1, "late": 300}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)],
+             ["233160", {"nb": {"ema_hi": 0.3, "bb_hi": 1, "macd_dn": 0, "stoch_hi": 80, "near_hi": 0.1, "jump5": 1}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)]]
     tmp = tempfile.mkdtemp()
     shutil.copytree(os.path.join(ROOT, "web", "out", "data"), os.path.join(tmp, "data"))
     js = ("<pre id=\"vout\"></pre><script>window.addEventListener('load', () => setTimeout(async () => { const out = {};"

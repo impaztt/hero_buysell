@@ -69,7 +69,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .sp-ctl label, .sp-ctl .grp { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--ink2); min-width: 0; }
 .sp-ctl input[type=number] { width: 92px; } .sp-ctl select { max-width: 100%; }
 .sp-dot { fill: var(--buy); } .sp-win { fill: var(--paper); stroke: var(--gain); stroke-width: 1.6; } .sp-stop { fill: var(--paper); stroke: var(--loss); stroke-width: 1.6; } .sp-eod { fill: var(--paper); stroke: var(--ink2); stroke-width: 1.6; }
-.sp-link { stroke-width: 1; opacity: .55; } .sp-stuck { fill: var(--paper); stroke: var(--loss); stroke-width: 2.2; } .sp-open { fill: var(--axis); opacity: .55; } .sp-h3 { font-size: 15px; margin: 0; } .sp-skip { fill: var(--muted); opacity: .6; } .sp-link.g { stroke: var(--gain); } .sp-link.l { stroke: var(--loss); }
+.sp-link { stroke-width: 1; opacity: .55; } .sp-stuck { fill: var(--paper); stroke: var(--loss); stroke-width: 2.2; } .sp-open { fill: var(--axis); opacity: .55; } .sp-h3 { font-size: 15px; margin: 0; } .sp-skip { fill: var(--muted); opacity: .6; } .sp-vwap { stroke: var(--liq); stroke-width: 1.4; stroke-dasharray: 5 3; fill: none; } .sp-ema { stroke: var(--carry); stroke-width: 1.4; fill: none; } .sp-bb { fill: var(--liq); opacity: .09; } .sp-guide { stroke: var(--axis); stroke-dasharray: 3 3; } .sp-link.g { stroke: var(--gain); } .sp-link.l { stroke: var(--loss); }
 .brand b { font-size: 16.5px; letter-spacing: -.01em; } .brand span { font-size: 12px; color: var(--muted); }
 .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--axis); border-radius: 10px; padding: 3px; gap: 3px; background: var(--paper); }
 .seg button { font: inherit; font-size: 14px; color: var(--ink2); background: transparent; border: 0; border-radius: 7px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
@@ -422,6 +422,10 @@ details.more > * + * { margin-top: 10px; }
       <div class="legend" id="sp-dleg"></div>
       <div class="chart" id="sp-dchart"></div>
       <p class="sub" id="sp-dnote"></p>
+      <div class="ch"><h3 class="sp-h3">보조지표</h3><span class="seg" id="sp-indsel" role="group" aria-label="보조지표 고르기"></span></div>
+      <div class="legend"><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="2.5" class="sp-dot"/></svg>익절된 묶음을 산 순간의 값</span><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" class="sp-stuck"/></svg>물린 묶음을 산 순간의 값</span></div>
+      <div id="sp-ind"></div>
+      <p class="sub" id="sp-indnote"></p>
       <div class="ch"><h3 class="sp-h3">손익의 흐름</h3><span class="sub">묶음 수 × 그날 첫 값 대비 · 분마다</span></div>
       <div class="legend"><span><i class="key-line" style="border-color:var(--gain)"></i>익절로 쌓인 돈(판 것)</span><span><i class="key-line" style="border-color:var(--loss)"></i>들고 있는 묶음의 평가 손익(지금 팔면)</span><span><i class="key-line" style="border-color:var(--ink)"></i>합</span><span><i class="key-box" style="background:var(--axis)"></i>들고 있는 묶음 수</span></div>
       <div class="chart" id="sp-flow"></div>
@@ -493,7 +497,7 @@ const okIn = (kind, x) => kind !== 'pen' || !!x.p;
 function defStars(kind) { for (const c of kind === 'pen' ? ['229200', '069500'] : ['233740', '122630']) if (BY[c] && okIn(kind, BY[c])) return [c]; return []; }
 // ── 상태(★ 내 종목과 조건은 이 브라우저에만 저장) ──
 const KEY = 'etf-dash-v5';
-const st = { mode: 'etf', sp: { code: '233740', up: 3, g: 5, stop: 0, upP: 0.1, gP: 0.2, stopP: 0, lots: 100, fill: 'through', usFee: 0.07, date: null, zoom: null, fon: {}, flt: {} }, acct: 'pen', view: 'dash', rule: 'cal2', per: 'all', ca: DAYS[0], cb: DAYS[END - 1], code: null, date: null, month: null, range: 'month', drawer: false,
+const st = { mode: 'etf', sp: { code: '233740', up: 3, g: 5, stop: 0, upP: 0.1, gP: 0.2, stopP: 0, lots: 100, fill: 'through', usFee: 0.07, date: null, zoom: null, fon: { quiet: true, vwap_hi: true }, flt: { quiet: 0.5, vwap_hi: 0 }, ind: { ovl: 1, rsi: 1, vol: 1 }, ver: 2 }, acct: 'pen', view: 'dash', rule: 'cal2', per: 'all', ca: DAYS[0], cb: DAYS[END - 1], code: null, date: null, month: null, range: 'month', drawer: false,
   sq: '', ssort: 'fit', sliq: 10, slimit: 40, lq: '', ltab: 0, lliq: 10, lstar: 0, lsort: 'fit', lview: 'card', llimit: 24, eq: '', eact: -1,
   A: { pen: { stars: defStars('pen'), start: 1000, frac: 70, comp: 1, tax: 0, cd: 0, exec: 'real', size: 'vol' }, gen: { stars: defStars('gen'), start: 1000, frac: 100, comp: 1, tax: 1, cd: 0, exec: 'real', size: 'vol' } } };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -501,7 +505,7 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     const snapA = d => DAYS.slice(0, END).find(q => q >= d), snapB = d => DAYS.slice(0, END).findLast(q => q <= d);
     if (/^\d{8}$/.test(s.ca || '') && snapA(s.ca)) st.ca = snapA(s.ca); if (/^\d{8}$/.test(s.cb || '') && snapB(s.cb)) st.cb = snapB(s.cb);
     if (BY[s.code]) st.code = s.code;
-    if (s.sp && typeof s.sp === 'object') for (const f of ['code', 'up', 'g', 'stop', 'upP', 'gP', 'stopP', 'lots', 'fill', 'usFee', 'fon', 'flt']) if (s.sp[f] != null) st.sp[f] = s.sp[f];
+    if (s.sp && typeof s.sp === 'object') for (const f of ['code', 'up', 'g', 'stop', 'upP', 'gP', 'stopP', 'lots', 'fill', 'usFee', 'ind']) if (s.sp[f] != null) st.sp[f] = s.sp[f]; if (s.sp.ver === 2) for (const f of ['fon', 'flt']) if (s.sp[f] != null) st.sp[f] = s.sp[f];
     for (const k of ['pen', 'gen']) if (s.A && s.A[k]) { const a = s.A[k], A = st.A[k]; for (const f of ['start', 'frac', 'comp', 'tax', 'cd']) if (typeof a[f] === 'number') A[f] = a[f]; if (a.exec === 'open' || a.exec === 'real') A.exec = a.exec; if (a.size === 'vol' || a.size === 'flat') A.size = a.size;
       if (Array.isArray(a.stars)) A.stars = a.stars.filter(c => BY[c] && okIn(k, BY[c])).slice(0, MAXS); } } } catch (e) { /* 저장소를 못 쓰면 기본값 */ }
 if (!st.code || !okIn(st.acct, BY[st.code])) st.code = st.A[st.acct].stars[0] || defStars(st.acct)[0] || LIST.find(x => okIn(st.acct, x)).c;
@@ -1086,17 +1090,31 @@ function spFeats(D) { if (D.F) return D.F; const { secs, lv } = D, M = D.m || { 
   for (let m = 0; m < n; m++) if (cl[m] == null) { cl[m] = m ? cl[m - 1] : lv[0]; hi[m] = lo[m] = cl[m]; }
   const rg = cl.map((c, m) => (hi[m] - lo[m]) / c * 100), vol = M.vol.concat(new Array(Math.max(0, n - M.vol.length)).fill(0)), vw = M.vw.concat(new Array(Math.max(0, n - M.vw.length)).fill(0));
   const cvw = new Array(n); let sv = 0, spv = 0; for (let m = 0; m < n; m++) { sv += vol[m]; spv += vol[m] * vw[m]; cvw[m] = sv ? spv / sv : cl[m]; }
+  const ema = {}; for (const k of [12, 20, 26]) { const a2 = 2 / (k + 1), E = new Array(n); let e = cl[0]; for (let m = 0; m < n; m++) { e = m === 0 ? cl[m] : a2 * cl[m] + (1 - a2) * e; E[m] = e; } ema[k] = E; }
+  const macd = new Array(n), sig = new Array(n); let sg = 0; for (let m = 0; m < n; m++) { const mc = ema[12][m] - ema[26][m]; sg = m === 0 ? mc : 0.2 * mc + 0.8 * sg; macd[m] = mc; sig[m] = sg; }
   const ag = {}, al = {}; for (const k of [5, 14]) { const A = new Array(n), B = new Array(n); let x = 0, y = 0; for (let m = 0; m < n; m++) { const ch = m ? cl[m] - cl[m - 1] : 0, g = Math.max(ch, 0), l = Math.max(-ch, 0); if (m < k) { x = x + g / k; y = y + l / k; } else { x = (x * (k - 1) + g) / k; y = (y * (k - 1) + l) / k; } A[m] = x; B[m] = y; } ag[k] = A; al[k] = B; }
   const at = i => { const t = secs[i], p = lv[i], m = Math.floor((t - t0) / 60), f = {};
     for (const k of [5, 14]) { if (m >= 1) { const ch = p - cl[m - 1], x = (ag[k][m - 1] * (k - 1) + Math.max(ch, 0)) / k, y = (al[k][m - 1] * (k - 1) + Math.max(-ch, 0)) / k; f['rsi' + k] = y === 0 ? 100 : 100 - 100 / (1 + x / y); } else f['rsi' + k] = 50; }
     f.rng_pos = mx[i] > mn[i] ? (p - mn[i]) / (mx[i] - mn[i]) : 0.5; f.from_open = (p / lv[0] - 1) * 100; f.vwap = m >= 1 ? (p / cvw[m - 1] - 1) * 100 : 0; f.ret30 = m >= 30 ? (p / cl[m - 30] - 1) * 100 : 0;
     if (m >= 1) { let sm = 0; const a2 = Math.max(0, m - 10); for (let k = a2; k < m; k++) sm += rg[k]; f.vola = sm / (m - a2); } else f.vola = rg[0];
-    const b0 = Math.max(0, m - 21), b1 = Math.max(0, m - 1); let bs = 0; for (let k = b0; k < b1; k++) bs += vol[k]; f.vol1 = m >= 2 && b1 > b0 && bs ? vol[m - 1] / (bs / (b1 - b0)) : 1; f.tod = (t - t0) / 60; return f; };
-  return (D.F = { at }); }
+    const b0 = Math.max(0, m - 21), b1 = Math.max(0, m - 1); let bs = 0; for (let k = b0; k < b1; k++) bs += vol[k]; f.vol1 = m >= 2 && b1 > b0 && bs ? vol[m - 1] / (bs / (b1 - b0)) : 1; f.tod = (t - t0) / 60;
+    f.ema20 = m >= 1 ? (p / ema[20][m - 1] - 1) * 100 : 0;
+    if (m >= 20) { let mu = 0; for (let k = m - 20; k < m; k++) mu += cl[k]; mu = mu / 20; let v2 = 0; for (let k = m - 20; k < m; k++) v2 += (cl[k] - mu) * (cl[k] - mu); const sd = Math.sqrt(v2 / 20); f.pctb = sd > 0 ? (p - (mu - 2 * sd)) / (4 * sd) : 0.5; } else f.pctb = 0.5;
+    f.macd = m >= 1 ? (macd[m - 1] - sig[m - 1]) / p * 100 : 0;
+    if (m >= 1) { let hh = -Infinity, ll = Infinity; for (let k = Math.max(0, m - 14); k < m; k++) { if (hi[k] > hh) hh = hi[k]; if (lo[k] < ll) ll = lo[k]; } hh = Math.max(hh, p); ll = Math.min(ll, p); f.stoch = hh > ll ? (p - ll) / (hh - ll) * 100 : 50; } else f.stoch = 50;
+    f.hi_gap = (mx[i] - p) / p * 100; f.ret5 = m >= 5 ? (p / cl[m - 5] - 1) * 100 : 0; return f; };
+  // 그림용: 분마다(그 분이 끝났을 때)의 값
+  const S = { n, t0, cl, vol, cvw, ema20: ema[20], rsi5: [], rsi14: [], hist: [], bbU: [], bbL: [], stoch: [], vola: [] };
+  for (let m = 0; m < n; m++) { for (const k of [5, 14]) S['rsi' + k].push(m >= k && al[k][m] > 0 ? 100 - 100 / (1 + ag[k][m] / al[k][m]) : m >= k ? 100 : null); S.hist.push((macd[m] - sig[m]) / cl[m] * 100);
+    if (m >= 19) { let mu = 0; for (let k = m - 19; k <= m; k++) mu += cl[k]; mu /= 20; let v2 = 0; for (let k = m - 19; k <= m; k++) v2 += (cl[k] - mu) ** 2; const sd = Math.sqrt(v2 / 20); S.bbU.push(mu + 2 * sd); S.bbL.push(mu - 2 * sd); } else { S.bbU.push(null); S.bbL.push(null); }
+    let hh = -Infinity, ll = Infinity; for (let k = Math.max(0, m - 13); k <= m; k++) { if (hi[k] > hh) hh = hi[k]; if (lo[k] < ll) ll = lo[k]; } S.stoch.push(hh > ll ? (cl[m] - ll) / (hh - ll) * 100 : 50);
+    let sm = 0; const a3 = Math.max(0, m - 9); for (let k = a3; k <= m; k++) sm += rg[k]; S.vola.push(sm / (m - a3 + 1)); }
+  return (D.F = { at, S }); }
 // 사지 않는 조건: 이름 → [값, 방향, 기본 기준, 이름표, 단위]. '아래 · 빠짐'은 화면에 양수로 적고 계산할 때 음수로 바꾼다
 const NOBUY = { vwap_hi: ['vwap', 1, 0, '평균가(VWAP)보다 x% 넘게 위', '%'], vwap_lo: ['vwap', -1, 2, '평균가보다 x% 넘게 아래(떨어지는 칼날)', '%'], open_hi: ['from_open', 1, 1, '시가보다 x% 넘게 위', '%'],
   rng_hi: ['rng_pos', 1, 0.6, '그날 범위(저점 0 ~ 고점 1)에서 x 이상', ''], quiet: ['vola', 0, 0.4, '직전 10분이 잠잠(1분 폭 평균 x% 이하)', '%'], rsi5: ['rsi5', 1, 70, '1분 RSI(5)가 x 이상', ''], rsi14: ['rsi14', 1, 70, '1분 RSI(14)가 x 이상', ''],
-  drop30: ['ret30', -1, 1, '직전 30분에 x% 넘게 빠짐', '%'], volx: ['vol1', 1, 2, '직전 1분 거래량이 앞 20분 평균의 x 넘음', '배'], late: ['tod', 1, 300, '장 시작 x 뒤부터(300분 = 5시간)', '분'] };
+  drop30: ['ret30', -1, 1, '직전 30분에 x% 넘게 빠짐', '%'], ema_hi: ['ema20', 1, 0.3, '20분 지수평균(EMA)보다 x% 넘게 위', '%'], bb_hi: ['pctb', 1, 1, '볼린저 %B가 x 이상(1 = 위 띠)', ''],
+  macd_dn: ['macd', 0, 0, 'MACD 히스토그램이 x% 이하(꺾임)', '%'], stoch_hi: ['stoch', 1, 80, '스토캐스틱 %K가 x 이상', ''], near_hi: ['hi_gap', 0, 0.1, '그날 고점에서 x% 안쪽', '%'], jump5: ['ret5', 1, 1, '직전 5분에 x% 넘게 오름(급등 직후)', '%'], volx: ['vol1', 1, 2, '직전 1분 거래량이 앞 20분 평균의 x 넘음', '배'], late: ['tod', 1, 300, '장 시작 x 뒤부터(300분 = 5시간)', '분'] };
 const spFlt = () => { const q = st.sp, out = []; for (const k in NOBUY) if (q.fon[k]) { const [fn, dir] = NOBUY[k], x = q.flt[k] != null ? q.flt[k] : NOBUY[k][2]; out.push([fn, dir, dir === -1 ? -x : x]); } return out; };
 function spSkip(D, conds, rec) { if (!conds.length) return null; const F = spFeats(D), C = new Map();
   return (i, t, p) => { let f = C.get(i); if (!f) { f = F.at(i); C.set(i, f); } const hit = conds.some(([fn, dir, x]) => (dir === 0 ? f[fn] <= x : dir === 1 ? f[fn] >= x : f[fn] <= x)); if (hit && rec) rec.push([t, p]); return hit; }; }
@@ -1112,20 +1130,20 @@ function spHiLo(secs, lv) { const n = lv.length, hi = Int32Array.from(lv), lo = 
   return [hi, lo]; }
 // signal_sim.run 하루(장 끝 정리). 값은 칸 단위. 반환 손익은 칸 단위, cap = 묶음 수 × 첫 값
 function spDay(D, up, g, nl, stop, cons, fee, log, skip) {
-  const { secs, lv, hi, lo } = D, th = cons ? 1 : 0, lots = new Map(), born = new Map(); let pnl = 0, buys = 0, wins = 0, stops = 0, mx = 0, minB = 0, maxB = 0, low = lv[0], tS = 0, oS = 0, oN = 0;
+  const { secs, lv, hi, lo } = D, th = cons ? 1 : 0, lots = new Map(), born = new Map(), bix = new Map(); let pnl = 0, buys = 0, wins = 0, stops = 0, mx = 0, minB = 0, maxB = 0, low = lv[0], tS = 0, oS = 0, oN = 0;
   const mm = () => { if (!lots.size) { minB = 0; maxB = 0; return; } let a = Infinity, b = -Infinity; for (const k of lots.keys()) { if (k < a) a = k; if (k > b) b = k; } minB = a; maxB = b; };
   for (let i = 1; i < lv.length; i++) { const p = lv[i], t = secs[i];
     if (lots.size) {
       if (p - th >= minB + g) { const sel = []; for (const [b, a] of lots) if (b + g <= p - th && a <= t) sel.push(b);
-        for (const b of sel) { lots.delete(b); pnl += g - (b + g) * fee; wins++; tS += (g - (b + g) * fee - b * fee) / b; if (log) log.push([born.get(b), b, t, b + g, 0]); } mm(); }
+        for (const b of sel) { lots.delete(b); pnl += g - (b + g) * fee; wins++; tS += (g - (b + g) * fee - b * fee) / b; if (log) log.push([born.get(b), b, t, b + g, 0, bix.get(b)]); } mm(); }
       if (stop && lots.size && maxB - p >= stop) { const sel = []; for (const [b, a] of lots) if (b - p >= stop && a <= t) sel.push(b);
-        for (const b of sel) { const x = cons ? Math.min(p - 1, lo[i]) : p; lots.delete(b); pnl += (x - b) - x * fee; stops++; oS += ((x - b) - x * fee - b * fee) / b; oN++; if (log) log.push([born.get(b), b, t, x, 1]); } mm(); }
+        for (const b of sel) { const x = cons ? Math.min(p - 1, lo[i]) : p; lots.delete(b); pnl += (x - b) - x * fee; stops++; oS += ((x - b) - x * fee - b * fee) / b; oN++; if (log) log.push([born.get(b), b, t, x, 1, bix.get(b)]); } mm(); }
     }
     if (p - low >= up) { const b = cons ? Math.max(p + 1, hi[i]) : p;
-      if (!lots.has(b) && lots.size < nl && !(skip && skip(i, t, p, lots.size))) { lots.set(b, cons ? t + 2 : t); born.set(b, t); pnl -= b * fee; buys++; mm(); if (lots.size > mx) mx = lots.size; }
+      if (!lots.has(b) && lots.size < nl && !(skip && skip(i, t, p, lots.size))) { lots.set(b, cons ? t + 2 : t); born.set(b, t); bix.set(b, i); pnl -= b * fee; buys++; mm(); if (lots.size > mx) mx = lots.size; }
       low = p; } else if (p < low) low = p; }
   const last = lv[lv.length - 1], tEnd = secs[secs.length - 1];
-  for (const b of lots.keys()) { const r = ((last - 1 - b) - (last - 1) * fee - b * fee) / b; pnl += (last - 1 - b) - (last - 1) * fee; oS += r; oN++; if (log) log.push([born.get(b), b, tEnd, last - 1, 2]); }
+  for (const b of lots.keys()) { const r = ((last - 1 - b) - (last - 1) * fee - b * fee) / b; pnl += (last - 1 - b) - (last - 1) * fee; oS += r; oN++; if (log) log.push([born.get(b), b, tEnd, last - 1, 2, bix.get(b)]); }
   return { pnl, buys, wins, stops, eod: lots.size, mx, cap: nl * lv[0], tS, oS, oN };
 }
 const spIsUs = c => SPBY[c] && SPBY[c].mk === 'us';
@@ -1163,8 +1181,9 @@ async function drawSapal() { const my = ++sptoken, q = st.sp; if (!SPBY[q.code])
     cb.addEventListener('change', e => { q.fon[k] = e.target.checked; save(); render(); }); ip.type = 'number'; ip.id = 'nbx-' + k; ip.step = 'any'; ip.value = q.flt[k] != null ? q.flt[k] : d0; ip.setAttribute('aria-label', label + ' 기준');
     ip.addEventListener('change', e => { q.flt[k] = +e.target.value; save(); if (q.fon[k]) render(); }); const [bf, af] = label.split('x'); ip.style.width = '64px'; const lb = h('label', '', cb, h('span', '', bf), ip, h('span', '', (unit && !af.startsWith(unit) ? unit : '') + af)); lb.style.flexDirection = 'row'; lb.style.alignItems = 'center'; lb.style.gap = '4px'; nbl.append(lb); }
   const pre = h('button', 'btn', '찾은 묶음 넣기'); pre.type = 'button'; pre.title = '평균가 위 · 잠잠 · RSI(5) 70 이상 · 평균가보다 2% 아래(§4-43)'; pre.addEventListener('click', () => { q.fon = { vwap_hi: true, quiet: true, rsi5: true, vwap_lo: true }; q.flt = {}; save(); render(); });
+  const dflt = h('button', 'btn', '기본으로(시뮬레이션으로 고른 둘)'); dflt.type = 'button'; dflt.title = '직전 10분 잠잠(0.5% 이하) · 평균가 위 — 날을 반으로 나눠 두 번 다 뽑힌 조건(§4-44)'; dflt.addEventListener('click', () => { q.fon = { quiet: true, vwap_hi: true }; q.flt = { quiet: 0.5, vwap_hi: 0 }; save(); render(); });
   const off = h('button', 'btn', '모두 끄기'); off.type = 'button'; off.addEventListener('click', () => { q.fon = {}; save(); render(); });
-  nb.append(nbl, h('div', 'ctl', pre, off)); ctl.append(nb);
+  nb.append(nbl, h('div', 'ctl', dflt, pre, off)); ctl.append(nb);
   // 성적
   $('sp-h').textContent = `${us ? x.c + ' · ' : ''}${x.n}`; $('sp-hsub').textContent = `${x.grp} · ${us ? '1분봉 근사' : '실제 틱'} · ${x.nd}거래일(${ymd(x.first)} ~ ${ymd(x.last)}) · 한 칸 ${us ? '$0.01' : won(x.tk)}(지금 값의 ${(x.tk / x.p0 * 100).toFixed(2)}%)`;
   $('sp-kpis').textContent = '계산하는 중…'; const R = await spRun(q.code); if (my !== sptoken) return;
@@ -1209,7 +1228,7 @@ async function spDayCard(R, c, my) { const q = st.sp, box = $('sp-daycard'), r =
   const sufMax = new Int32Array(n), sufMin = new Int32Array(n); sufMax[n - 1] = sufMin[n - 1] = D.lv[n - 1]; for (let i = n - 2; i >= 0; i--) { sufMax[i] = Math.max(D.lv[i], sufMax[i + 1]); sufMin[i] = Math.min(D.lv[i], sufMin[i + 1]); }
   const idxAfter = t => { let lo2 = 0, hi2 = n - 1; while (lo2 < hi2) { const m = (lo2 + hi2) >> 1; if (D.secs[m] > t) hi2 = m; else lo2 = m + 1; } return lo2; };
   const leg = $('sp-dleg'); leg.textContent = ''; const kc = (cls, label) => { const v = document.createElementNS(NS, 'svg'); v.setAttribute('width', 12); v.setAttribute('height', 12); const cc = document.createElementNS(NS, 'circle'); cc.setAttribute('cx', 6); cc.setAttribute('cy', 6); cc.setAttribute('r', 4); cc.setAttribute('class', cls); v.append(cc); return h('span', '', v, label); };
-  leg.append(h('span', '', (() => { const z = h('i', 'key-line', null); z.style.borderColor = 'var(--ink)'; return z; })(), q.zoom != null ? '가격(체결 하나하나)' : '가격(1분마다 마지막 체결)'), kc('sp-dot', '산 자리'), kc('sp-win', '익절'), kc('sp-stop', '손절'), kc('sp-stuck', '물린 묶음(산 자리)'), kc('sp-eod', '장 끝 정리'), ...(skipped.length ? [kc('sp-skip', `조건 때문에 안 산 신호 ${nf.format(skipped.length)}번`)] : []));
+  leg.append(h('span', '', (() => { const z = h('i', 'key-line', null); z.style.borderColor = 'var(--ink)'; return z; })(), q.zoom != null ? '가격(체결 하나하나)' : '가격(1분마다 마지막 체결)'), ...(q.ind.ovl ? [h('span', '', (() => { const z = h('i', 'key-line', null); z.style.borderColor = 'var(--liq)'; z.style.borderTopStyle = 'dashed'; return z; })(), '평균가(VWAP)'), h('span', '', (() => { const z = h('i', 'key-line', null); z.style.borderColor = 'var(--carry)'; return z; })(), 'EMA20'), h('span', '', h('i', 'key-band', null), '볼린저 띠(20분 ± 2σ)')] : []), kc('sp-dot', '산 자리'), kc('sp-win', '익절'), kc('sp-stop', '손절'), kc('sp-stuck', '물린 묶음(산 자리)'), kc('sp-eod', '장 끝 정리'), ...(skipped.length ? [kc('sp-skip', `조건 때문에 안 산 신호 ${nf.format(skipped.length)}번`)] : []));
   // 확대 단추: 하루 전체 / 한 시간씩
   const h0 = Math.floor(D.secs[0] / 3600), h1 = Math.floor(tEnd / 3600), zs = [['all', '하루 전체']]; for (let hh = h0; hh <= h1; hh++) zs.push([hh, `${hh}시`]);
   seg('sp-zoom', zs, () => (q.zoom == null ? 'all' : q.zoom), v => { q.zoom = v === 'all' ? null : v; spDayCard(R, c, sptoken); });
@@ -1225,6 +1244,10 @@ async function spDayCard(R, c, my) { const q = st.sp, box = $('sp-daycard'), r =
   const clipX = t => xt(Math.max(z0, Math.min(z1, t)));
   const many = shown.length > 500;
   for (const z of shown) if (!many || z[4] === 2) el('line', { x1: clipX(z[0]), y1: y(z[1]), x2: clipX(z[2]), y2: y(z[3]), class: 'sp-link ' + (res(z) > 0 ? 'g' : 'l') }, s);
+  const FS = spFeats(D).S, mIn = m => { const t = FS.t0 + m * 60 + 59; return t >= z0 - 59 && t <= z1 + 59; };
+  if (q.ind.ovl) { const ms = []; for (let m = 0; m < FS.n; m++) if (mIn(m)) ms.push(m); const tx = m => clipX(FS.t0 + m * 60 + 59);
+    const bb = ms.filter(m => FS.bbU[m] != null); if (bb.length > 1) el('path', { d: d3.area().x(m => tx(m)).y0(m => y(FS.bbL[m])).y1(m => y(FS.bbU[m]))(bb), class: 'sp-bb' }, s);
+    el('path', { d: d3.line()(ms.map(m => [tx(m), y(FS.cvw[m])])), class: 'sp-vwap' }, s); el('path', { d: d3.line()(ms.map(m => [tx(m), y(FS.ema20[m])])), class: 'sp-ema' }, s); }
   el('path', { d: d3.line()(path.map(p => [xt(p[0]), y(p[1])])), class: 'ln s-total' }, s);
   for (const [t, p] of skipped) if (inW(t)) el('circle', { cx: xt(t), cy: y(p), r: 1.8, class: 'sp-skip' }, s);
   const rr = many ? 1.6 : 2.8; for (const z of shown) if (inW(z[0])) el('circle', { cx: xt(z[0]), cy: y(z[1]), r: z[4] === 2 ? 4 : rr, class: z[4] === 2 ? 'sp-stuck' : 'sp-dot' }, s);
@@ -1233,6 +1256,28 @@ async function spDayCard(R, c, my) { const q = st.sp, box = $('sp-daycard'), r =
     showTipAt(s, W, xt(t), q.zoom == null ? spHM(a) : `${spHM(t)}:${String(t % 60).padStart(2, '0')}`, [['가격', spPx(c, path[k][1], tk), '--ink'], ['이때 산 것', log.filter(z => z[0] >= a && z[0] < b2).length + '번'], ['이때 판 것', log.filter(z => z[2] >= a && z[2] < b2).length + '번']]); }, null);
   $('sp-dnote').textContent = (us ? '미국은 1분봉을 네 값으로 펼친 근사라 산 자리 · 판 자리도 그 네 값 위에만 찍힙니다. ' : '') + (q.zoom == null ? '하루 전체는 1분마다의 마지막 체결로 그렸습니다. 위의 시각 단추로 한 시간을 고르면 체결 하나하나와 그 안의 매매가 보입니다. ' : '체결 하나하나를 그렸습니다. ') +
     (many ? `매매가 ${nf.format(shown.length)}번이라 물린 묶음만 선으로 이었습니다(산 자리 → 장 끝 정리). ` : '산 자리와 판 자리를 가는 선으로 이었습니다(빨강 이익 · 파랑 손실). ') + '굵은 파란 테두리 원이 장 끝까지 안 팔린 묶음을 산 자리입니다.';
+  // 보조지표 칸(분마다, 위 가격 그림과 같은 시간축). 점 = 산 순간의 값(익절됨 · 물림)
+  const IK = ['ovl', 'rsi', 'macd', 'stoch', 'vol', 'vola'];
+  seg('sp-indsel', [['ovl', '평균가 · EMA · 볼린저'], ['rsi', 'RSI'], ['macd', 'MACD'], ['stoch', '스토캐스틱'], ['vol', '거래량'], ['vola', '출렁임']], () => null, v => { q.ind[v] = q.ind[v] ? 0 : 1; save(); spDayCard(R, c, sptoken); });
+  [...$('sp-indsel').querySelectorAll('button')].forEach((b, k) => b.setAttribute('aria-pressed', !!q.ind[IK[k]]));
+  const ib = $('sp-ind'); ib.textContent = ''; const FA = spFeats(D), ms2 = []; for (let m = 0; m < FS.n; m++) if (mIn(m)) ms2.push(m);
+  const atBuy = new Map(), fb = z => { if (!atBuy.has(z[5])) atBuy.set(z[5], FA.at(z[5])); return atBuy.get(z[5]); }, lotsIn = shown.filter(z => inW(z[0]));
+  const panel = (title, series, dom, guides, featKey, fmtV, bars) => { const hP2 = 88, bx = h('div', 'chart'); ib.append(h('div', 'sub', title), bx); const [s2, W2] = svgIn(bx, hP2 + 18, title), tx = m => mL + (W2 - mL - mR) * (Math.max(z0, Math.min(z1, FS.t0 + m * 60 + 59)) - z0) / Math.max(60, z1 - z0);
+    const vals2 = ms2.map(m => series[m]).filter(v => v != null), yy = d3.scaleLinear().domain(dom || d3.extent(vals2.length ? vals2 : [0, 1])).nice(3).range([hP2 + 4, 6]);
+    for (const tt of yy.ticks(3)) { el('line', { x1: mL, x2: W2 - mR, y1: yy(tt), y2: yy(tt), class: 'grid' }, s2); text(s2, mL - 6, yy(tt) + 4, fmtV(tt), 't-muted tick', 'end'); }
+    for (const gv of guides || []) el('line', { x1: mL, x2: W2 - mR, y1: yy(gv), y2: yy(gv), class: 'sp-guide' }, s2);
+    if (bars) { const bw = Math.max(1, (W2 - mL - mR) / Math.max(1, ms2.length) - 0.5); for (const m of ms2) { const v = series[m]; if (v == null) continue; const y0 = yy(Math.max(0, yy.domain()[0])), y1 = yy(v); el('rect', { x: tx(m) - bw / 2, y: Math.min(y0, y1), width: bw, height: Math.max(0.5, Math.abs(y1 - y0)), class: bars === 'pm' ? (v >= 0 ? 'bar-gain' : 'bar-loss') : 'bar-ghost' }, s2); } }
+    else el('path', { d: d3.line().defined(m => series[m] != null).x(m => tx(m)).y(m => yy(series[m]))(ms2), class: 'ln s-total' }, s2);
+    if (featKey) for (const z of lotsIn) { const v = fb(z)[featKey]; if (v == null || !isFinite(v)) continue; const cy = yy(Math.max(yy.domain()[0], Math.min(yy.domain()[1], v))); el('circle', { cx: xt(z[0]), cy, r: z[4] === 2 ? 3.4 : (many ? 1.2 : 2.2), class: z[4] === 2 ? 'sp-stuck' : 'sp-dot' }, s2); }
+    crosshair(s2, W2, mL, mR, 6, hP2, ms2.length, k => tx(ms2[k]), k => showTipAt(s2, W2, tx(ms2[k]), spHM(FS.t0 + ms2[k] * 60), [[title.split(' · ')[0], series[ms2[k]] != null ? fmtV(series[ms2[k]]) : '—', '--ink']]), null); };
+  const f1 = v => (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2));
+  if (q.ind.rsi) panel('1분 RSI(14) · 점은 산 순간의 RSI(5)', FS.rsi14, [0, 100], [30, 70], 'rsi5', v => v.toFixed(0));
+  if (q.ind.macd) panel('MACD 히스토그램(값 대비 %) · 점은 산 순간의 값', FS.hist, null, [0], 'macd', v => v.toFixed(3), 'pm');
+  if (q.ind.stoch) panel('스토캐스틱 %K(14분) · 점은 산 순간의 값', FS.stoch, [0, 100], [20, 80], 'stoch', v => v.toFixed(0));
+  if (q.ind.vol) panel('1분 거래량', FS.vol, null, null, null, v => (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : v.toFixed(0)), 'v');
+  if (q.ind.vola) panel('직전 10분 출렁임(1분 폭 평균 %) · 점은 산 순간의 값', FS.vola, null, [], 'vola', f1);
+  const stuckF = eods.map(fb), tpF = wins.map(fb), avg2 = (arr, k) => (arr.length ? d3.mean(arr, f => f[k]) : 0), cmp2 = (k, fm) => `${fm(avg2(tpF, k))} / ${fm(avg2(stuckF, k))}`;
+  $('sp-indnote').textContent = wins.length && eods.length ? `산 순간의 평균(익절된 것 / 물린 것): 평균가 대비 ${cmp2('vwap', v => pct(v, 2))} · RSI(5) ${cmp2('rsi5', v => v.toFixed(0))} · 스토캐스틱 ${cmp2('stoch', v => v.toFixed(0))} · 직전 10분 폭 ${cmp2('vola', v => v.toFixed(2) + '%')} · 볼린저 %B ${cmp2('pctb', v => v.toFixed(2))} · 고점에서 ${cmp2('hi_gap', v => v.toFixed(2) + '%')}` : '익절된 것과 물린 것이 둘 다 있는 날에 두 쪽의 평균을 보여 줍니다.';
   // 손익의 흐름(분마다): 익절로 쌓인 돈 · 들고 있는 묶음의 평가 손익 · 합, 들고 있는 묶음 수
   const t0 = D.secs[0] - D.secs[0] % 60, nm = Math.floor((tEnd - t0) / 60) + 1, pm = new Array(nm).fill(null); for (let i = 0; i < n; i++) pm[Math.floor((D.secs[i] - t0) / 60)] = D.lv[i]; for (let k = 1; k < nm; k++) if (pm[k] == null) pm[k] = pm[k - 1];
   const ev = []; for (const z of log) { ev.push([z[0], 1, z]); if (z[4] !== 2) ev.push([z[2], -1, z]); } ev.sort((a2, b3) => a2[0] - b3[0] || b3[1] - a2[1]);
@@ -1253,10 +1298,10 @@ async function spDayCard(R, c, my) { const q = st.sp, box = $('sp-daycard'), r =
   const kMax = d3.maxIndex(net);
   $('sp-flownote').textContent = `합이 가장 높았던 때는 ${spHM(t0 + kMax * 60)}(${pct(net[kMax], 3)})입니다. ` + (full >= 0 ? `${spHM(t0 + full * 60)}에 묶음 한도 ${q.lots}개가 다 차서 그 뒤로는 새로 사지 못했습니다. ` : '') + `장 끝에 들고 있던 ${eods.length}묶음을 정리하면서 평가 손익이 그대로 손실이 됐습니다.`;
   // 물린 묶음 표
-  const st2 = $('sp-stuck'); heads(st2, ['산 시각', '산 값', '익절 주문', '사고 나서 가장 높이', '익절까지', '가장 낮게', '장 끝 정리', '손익', '들고 있던 시간']);
+  const st2 = $('sp-stuck'); heads(st2, ['산 시각', '산 값', '익절 주문', '사고 나서 가장 높이', '익절까지', '가장 낮게', '장 끝 정리', '손익', '들고 있던 시간', '평균가 대비', 'RSI(5)', '10분 폭']);
   const rowsS = eods.map(z => { const i = idxAfter(z[0]), mx = i < n ? sufMax[i] : z[1], mn = i < n ? sufMin[i] : z[1]; return { z, mx, mn, short: z[1] + P.g + (cons ? 1 : 0) - mx }; }).sort((a2, b3) => a2.z[0] - b3.z[0]);
   for (const o of rowsS) { const tr = st2.insertRow(), z = o.z; cell(tr, spHM(z[0]) + ':' + String(z[0] % 60).padStart(2, '0'), 'txt'); cell(tr, spPx(c, z[1], tk)); cell(tr, spPx(c, z[1] + P.g, tk)); cell(tr, spPx(c, o.mx, tk));
-    cell(tr, o.short > 0 ? `${o.short}칸 모자람` : '닿았지만 안 팔림', o.short > 0 ? 'dn' : ''); cell(tr, spPx(c, o.mn, tk)); cell(tr, spPx(c, z[3], tk)); cell(tr, pct(res(z) / z[1] * 100, 2), up(res(z))); const hm = Math.round((tEnd - z[0]) / 60); cell(tr, hm >= 60 ? `${Math.floor(hm / 60)}시간 ${hm % 60}분` : `${hm}분`); }
+    cell(tr, o.short > 0 ? `${o.short}칸 모자람` : '닿았지만 안 팔림', o.short > 0 ? 'dn' : ''); cell(tr, spPx(c, o.mn, tk)); cell(tr, spPx(c, z[3], tk)); cell(tr, pct(res(z) / z[1] * 100, 2), up(res(z))); const hm = Math.round((tEnd - z[0]) / 60); cell(tr, hm >= 60 ? `${Math.floor(hm / 60)}시간 ${hm % 60}분` : `${hm}분`); const fz = fb(z); cell(tr, pct(fz.vwap, 2)); cell(tr, fz.rsi5.toFixed(0)); cell(tr, fz.vola.toFixed(2) + '%'); }
   const late = rowsS.filter(o => o.z[0] >= tEnd - 3600).length;
   $('sp-stucksub').textContent = rowsS.length ? `${rowsS.length}묶음 · 평균 ${pct(d3.mean(rowsS, o => res(o.z) / o.z[1] * 100), 2)} · 익절까지 평균 ${d3.mean(rowsS, o => Math.max(0, o.short)).toFixed(1)}칸 모자람 · 마지막 한 시간에 산 것 ${late}묶음` : '없음';
 }
