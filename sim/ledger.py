@@ -14,6 +14,8 @@ rules/ledger.json
     stop_vol(선택): 손절선을 직전 5일 평균 하루 폭(vol5)의 그 배수로 둔다. after(선택): 장이 열리고 그만큼(분) 뒤에 산다.
     vexit(선택): [분, x] — 장 시작 뒤 그 분부터 1분봉 종가가 그날 평균가보다 x% 넘게 아래면 정리한다. reent: 평균가 위로 올라오면 다시 사는 횟수.
       after_s: 시가가 찍히고 그만큼(초) 뒤에 산다. 이 셋 중 하나라도 있으면 hold.plan_day로 계산하고 날마다 산 횟수 · 판 횟수 · 이익 · 손실을 같이 찍는다(§4-17).
+    tiers(선택): [{"when": 조건식, "w": 넣는 돈의 비율}, …] — 위에서부터 처음 맞는 줄의 비율로 넣는다(하나도 안 맞으면 쉰다). 있으면 when · p · th 대신 이것을 본다(§4-25).
+    stop_cap(선택): stop_vol로 정한 손절 폭이 이 값(%)을 넘지 않게 한다(하루 손실 한도).
     size(선택): 넣는 돈을 출렁임에 맞춘다. 직전 5일의 하루 평균 고저 폭이 size%보다 크면 그 비율만큼 줄인다(예 size 3, 폭 9% → 가진 돈의 1/3).
   신호 타기 항목: {"type": "ride", "code": "233740", "when": "pup2 >= 0.434", "ent": 70, "f": 0.6, "v": 2.5, "ex": "close", "stop": 0.5, "daily_json": "…", "fit_until": "…"}
     1분봉 RSI가 ent를 위로 넘고 거래량·수급이 실릴 때 사서 방향을 탄다(sim/ride.py, §4-18). 신호는 1분봉 파일로 보고 체결은 틱으로 한다.
@@ -46,11 +48,12 @@ def hold_entry(e, since):
     key, th, stop, size = e.get("p", "pup2"), e.get("th", 0), e.get("stop", 0), e.get("size", 0)
     when = compile(e["when"], "<when>", "eval") if e.get("when") else None
     plan = any(k in e for k in ("vexit", "reent", "after_s"))
+    tiers = [(compile(t["when"], "<tier>", "eval"), float(t["w"])) for t in e.get("tiers", [])]
     rng = {d: (max(r[1] for r in rows) - min(r[1] for r in rows)) / rows[0][1] * 100 for d, (_, rows) in raw.items()}      # 연속매매 구간의 하루 폭
     order = sorted(raw)
     print("\n들고 가기 (%s) — %s, 손절 %s, 넣는 돈 %s%s. %s까지 보고 정함. %s" % (
-        code, "조건 [%s]인 날만" % e["when"] if when else "확률 %s %.2f 이상인 날만" % (key, th),
-        "하루 폭의 %g배" % e["stop_vol"] if e.get("stop_vol") else ("−%g%%" % stop if stop else "없음"), "출렁임에 맞춤(기준 %g%%)" % size if size else "늘 전부",
+        code, "확신에 따라 넣는 돈(%s)" % ", ".join("%s → %g" % (t["when"], t["w"]) for t in e["tiers"]) if tiers else "조건 [%s]인 날만" % e["when"] if when else "확률 %s %.2f 이상인 날만" % (key, th),
+        ("하루 폭의 %g배" % e["stop_vol"] if e.get("stop_vol") else ("−%g%%" % stop if stop else "없음")) + (", 최대 −%g%%" % e["stop_cap"] if e.get("stop_cap") else ""), "출렁임에 맞춤(기준 %g%%)" % size if size else "늘 전부",
         (", 장 시작 %d분 뒤에 삼" % e["after"] if e.get("after") else "") + (", 시가 %d초 뒤에 삼" % e["after_s"] if e.get("after_s") else "")
         + (", %d분 뒤부터 평균가보다 %g%% 아래면 정리하고 위로 오면 다시 삼(%d번까지)" % (e["vexit"][0], e["vexit"][1], e.get("reent", 0)) if e.get("vexit") else ""),
         e["fit_until"], e.get("note", "")))
@@ -65,7 +68,18 @@ def hold_entry(e, since):
         vals = {k: v for k, v in (P.get(d) or {}).items() if v is not None}
         p = vals.get(key)
         ret = (rows[-1][1] / rows[0][1] - 1) * 100
-        if when is not None:
+        tw = 1.0
+        if tiers:
+            tw = 0.0
+            for cond, wt in tiers:
+                try:
+                    if eval(cond, {"__builtins__": {}}, vals):
+                        tw = wt
+                        break
+                except (NameError, TypeError):
+                    pass
+            go = tw > 0
+        elif when is not None:
             try:
                 go = bool(eval(when, {"__builtins__": {}}, vals))
             except (NameError, TypeError):
@@ -76,8 +90,13 @@ def hold_entry(e, since):
             print("  %s  %+6.2f%% | %s | 쉼   |" % (d, ret, "%.2f" % p if p is not None else " —  "))
             continue
         st_ = e["stop_vol"] * vals["vol5"] if e.get("stop_vol") and "vol5" in vals else stop
+        if e.get("stop_cap") and st_:
+            st_ = min(st_, e["stop_cap"])
         if plan:
-            v, tr = H.plan_day(rows, vals.get("vol5", 0.0), after=e.get("after_s", 0), stop_k=e.get("stop_vol", 0),
+            v5 = vals.get("vol5", 0.0)
+            if e.get("stop_cap") and e.get("stop_vol") and v5:
+                v5 = min(e["stop_vol"] * v5, e["stop_cap"]) / e["stop_vol"]                # 손절 폭이 한도를 넘지 않게
+            v, tr = H.plan_day(rows, v5, after=e.get("after_s", 0), stop_k=e.get("stop_vol", 0),
                                vexit=tuple(e["vexit"]) if e.get("vexit") else None, reent=e.get("reent", 0))
             how = "stop" if any(x["why"] == "손절" for x in tr) else "close"
             c = [len(tr), sum(x["pct"] > 0 for x in tr), sum(x["pct"] < 0 for x in tr)]
@@ -86,7 +105,7 @@ def hold_entry(e, since):
             c = [1, int(v > 0), int(v < 0)]
         cnt = [a_ + b_ for a_, b_ in zip(cnt, c)]
         prev = order[max(0, order.index(d) - 5):order.index(d)]
-        w = min(1.0, size / (sum(rng[x] for x in prev) / len(prev))) if size and len(prev) == 5 else 1.0
+        w = (min(1.0, size / (sum(rng[x] for x in prev) / len(prev))) if size and len(prev) == 5 else 1.0) * tw
         tot += v * w
         n += 1
         print("  %s  %+6.2f%% | %s | 함   | %+6.2f%%%s%s | 매수 %d · 매도 %d (이익 %d · 손실 %d)" % (

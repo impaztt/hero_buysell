@@ -38,14 +38,37 @@ def load_daily(path):
     return out
 
 
-def scan(data="collect/data", start="20250101", when=GO):
+def day_moves(D, days):
+    """일봉 D({날짜: (시, 고, 저, 종, 량)})에서 날짜별 낮 등락(시가 → 종가 %), 전날 종가 대비 등락(%), 거래대금들. 자료가 없거나 분할처럼 건너뛴 날은 None."""
+    ds = sorted(D)
+    prev = {d: ds[i - 1] for i, d in enumerate(ds) if i}
+    oc, cc, val = [], [], []
+    for d in days:
+        if d not in D or d not in prev or D[d][0] <= 0:
+            oc.append(None)
+            cc.append(None)
+            continue
+        o, h, l, c, v = D[d]
+        a, b = (c / o - 1) * 100, (c / D[prev[d]][3] - 1) * 100
+        if abs(b) > 35 or abs(a) > 35:                       # 액면 분할 같은 건너뜀
+            oc.append(None)
+            cc.append(None)
+            continue
+        oc.append(a)
+        cc.append(b)
+        val.append(c * v)
+    return oc, cc, val
+
+
+def scan(data="collect/data", start="20250101", when=GO, go_fn=None):
+    """go_fn(날짜, 그날의 판단 값) → 하는 날인지. 주면 when 대신 쓴다(보정 규칙처럼 해마다 기준이 바뀌는 경우, §4-35)."""
     P = json.load(open(os.path.join(data, "pup_233740.json"), encoding="utf-8"))
     cond = compile(when, "<when>", "eval")
     days = [d for d in sorted(P) if d >= start and P[d].get("pup2") is not None]
     go = []
     for d in days:
         vals = {k: v for k, v in P[d].items() if v is not None}
-        go.append(bool(eval(cond, {"__builtins__": {}}, vals)))
+        go.append(bool(go_fn(d, vals)) if go_fn else bool(eval(cond, {"__builtins__": {}}, vals)))
     items = json.load(open(os.path.join(data, "etf", "list.json"), encoding="utf-8"))
     out = []
     for x in items:
@@ -53,23 +76,7 @@ def scan(data="collect/data", start="20250101", when=GO):
         if not os.path.exists(path):
             continue
         D = load_daily(path)
-        ds = sorted(D)
-        prev = {d: ds[i - 1] for i, d in enumerate(ds) if i}
-        oc, cc, val = [], [], []
-        for d in days:
-            if d not in D or d not in prev or D[d][0] <= 0:
-                oc.append(None)
-                cc.append(None)
-                continue
-            o, h, l, c, v = D[d]
-            a, b = (c / o - 1) * 100, (c / D[prev[d]][3] - 1) * 100
-            if abs(b) > 35 or abs(a) > 35:                       # 액면 분할 같은 건너뜀
-                oc.append(None)
-                cc.append(None)
-                continue
-            oc.append(a)
-            cc.append(b)
-            val.append(c * v)
+        oc, cc, val = day_moves(D, days)
         have = [i for i, v in enumerate(oc) if v is not None]
         if len(have) < 20:
             continue

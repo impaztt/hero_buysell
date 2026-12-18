@@ -22,3 +22,6 @@ venv/
 *.iml
 .vscode/
 .DS_Store
+
+# 만든 웹페이지(시세에서 만든 자료가 들어 있다)
+web/out/

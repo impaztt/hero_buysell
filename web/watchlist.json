@@ -1,0 +1,245 @@
+{
+  "note": "하루 가격 그림(1분봉)까지 보는 관심 종목. 처음 24개 + 2026-12-18에 더한 36개(국내 주식형 · 과거에 잘 맞음 · 거래 많은 순). 종목을 더하거나 빼고 uvx --from kwcli python collect/kiwoom_minute.py <종목> 으로 분봉을 받는다(키움은 2025-12-01보다 옛날 분봉을 주지 않는다).",
+  "codes": [
+    {
+      "code": "122630",
+      "name": "KODEX 레버리지"
+    },
+    {
+      "code": "233740",
+      "name": "KODEX 코스닥150레버리지"
+    },
+    {
+      "code": "069500",
+      "name": "KODEX 200"
+    },
+    {
+      "code": "102110",
+      "name": "TIGER 200"
+    },
+    {
+      "code": "229200",
+      "name": "KODEX 코스닥150"
+    },
+    {
+      "code": "091160",
+      "name": "KODEX 반도체"
+    },
+    {
+      "code": "396500",
+      "name": "TIGER 반도체TOP10"
+    },
+    {
+      "code": "0167A0",
+      "name": "SOL AI반도체TOP2플러스"
+    },
+    {
+      "code": "494310",
+      "name": "KODEX 반도체레버리지"
+    },
+    {
+      "code": "148020",
+      "name": "RISE 200"
+    },
+    {
+      "code": "498400",
+      "name": "KODEX 200타겟위클리커버드콜"
+    },
+    {
+      "code": "487240",
+      "name": "KODEX AI전력핵심설비"
+    },
+    {
+      "code": "466920",
+      "name": "SOL 조선TOP3플러스"
+    },
+    {
+      "code": "462330",
+      "name": "KODEX 2차전지산업레버리지"
+    },
+    {
+      "code": "0148J0",
+      "name": "TIGER 코리아휴머노이드로봇산업"
+    },
+    {
+      "code": "449450",
+      "name": "PLUS K방산"
+    },
+    {
+      "code": "305720",
+      "name": "KODEX 2차전지산업"
+    },
+    {
+      "code": "395160",
+      "name": "KODEX AI반도체TOP2플러스"
+    },
+    {
+      "code": "0193T0",
+      "name": "KODEX SK하이닉스단일종목레버리지"
+    },
+    {
+      "code": "0193W0",
+      "name": "KODEX 삼성전자단일종목레버리지"
+    },
+    {
+      "code": "360750",
+      "name": "TIGER 미국S&P500"
+    },
+    {
+      "code": "379800",
+      "name": "KODEX 미국S&P500"
+    },
+    {
+      "code": "133690",
+      "name": "TIGER 미국나스닥100"
+    },
+    {
+      "code": "379810",
+      "name": "KODEX 미국나스닥100"
+    },
+    {
+      "code": "494670",
+      "name": "TIGER 조선TOP10"
+    },
+    {
+      "code": "305540",
+      "name": "TIGER 2차전지테마"
+    },
+    {
+      "code": "462010",
+      "name": "TIGER 2차전지소재Fn"
+    },
+    {
+      "code": "364980",
+      "name": "TIGER 2차전지TOP10"
+    },
+    {
+      "code": "471990",
+      "name": "KODEX AI반도체핵심장비"
+    },
+    {
+      "code": "455850",
+      "name": "SOL AI반도체소부장"
+    },
+    {
+      "code": "488080",
+      "name": "TIGER 반도체TOP10레버리지"
+    },
+    {
+      "code": "471760",
+      "name": "TIGER AI반도체핵심공정"
+    },
+    {
+      "code": "475720",
+      "name": "RISE 200위클리커버드콜"
+    },
+    {
+      "code": "463250",
+      "name": "TIGER K방산&우주"
+    },
+    {
+      "code": "091230",
+      "name": "TIGER 반도체"
+    },
+    {
+      "code": "461950",
+      "name": "KODEX 2차전지핵심소재10"
+    },
+    {
+      "code": "0000J0",
+      "name": "PLUS 한화그룹주"
+    },
+    {
+      "code": "226490",
+      "name": "KODEX 코스피"
+    },
+    {
+      "code": "496080",
+      "name": "TIGER 코리아밸류업"
+    },
+    {
+      "code": "278530",
+      "name": "KODEX 200TR"
+    },
+    {
+      "code": "364970",
+      "name": "TIGER 바이오TOP10"
+    },
+    {
+      "code": "495050",
+      "name": "RISE 코리아밸류업"
+    },
+    {
+      "code": "105190",
+      "name": "ACE 200"
+    },
+    {
+      "code": "469070",
+      "name": "RISE AI&로봇"
+    },
+    {
+      "code": "469150",
+      "name": "ACE AI반도체TOP3+"
+    },
+    {
+      "code": "267770",
+      "name": "TIGER 200선물레버리지"
+    },
+    {
+      "code": "490480",
+      "name": "SOL K방산"
+    },
+    {
+      "code": "495850",
+      "name": "KODEX 코리아밸류업"
+    },
+    {
+      "code": "232080",
+      "name": "TIGER 코스닥150"
+    },
+    {
+      "code": "455860",
+      "name": "SOL 2차전지소부장Fn"
+    },
+    {
+      "code": "412570",
+      "name": "TIGER 2차전지TOP10레버리지"
+    },
+    {
+      "code": "465330",
+      "name": "RISE 2차전지TOP10"
+    },
+    {
+      "code": "139260",
+      "name": "TIGER 200 IT"
+    },
+    {
+      "code": "469170",
+      "name": "ACE 포스코그룹포커스"
+    },
+    {
+      "code": "491820",
+      "name": "HANARO 전력설비투자"
+    },
+    {
+      "code": "233160",
+      "name": "TIGER 코스닥150 레버리지"
+    },
+    {
+      "code": "445290",
+      "name": "KODEX 로봇액티브"
+    },
+    {
+      "code": "244580",
+      "name": "KODEX 바이오"
+    },
+    {
+      "code": "143860",
+      "name": "TIGER 헬스케어"
+    },
+    {
+      "code": "139230",
+      "name": "TIGER 200 중공업"
+    }
+  ]
+}

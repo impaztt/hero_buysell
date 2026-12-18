@@ -4,6 +4,7 @@
 키는 kiwoomcli setup으로 등록한 것을 쓴다(키움 공식 SDK 필요).
   uvx --from kwcli python collect/kiwoom_minute.py            KODEX 레버리지(122630)
   uvx --from kwcli python collect/kiwoom_minute.py 069500
+  uvx --from kwcli python collect/kiwoom_minute.py 069500 --recent   이미 받은 파일이 있으면 그 뒤의 날만 받아 이어 붙인다(날마다 갱신할 때)
 2026-12-17 실행: 1분봉 256거래일(2025-12-01 ~ 2026-12-16), 109화면, 약 1분. 수정주가를 쓰지 않는다(값이 날짜 사이에 끊길 수 있다).
 """
 import csv
@@ -23,7 +24,13 @@ def num(s):
 
 
 def main():
-    code = next((a for a in sys.argv[1:] if len(a) == 6 and a.isdigit()), "122630")
+    code = next((a for a in sys.argv[1:] if len(a) == 6 and a.isalnum()), "122630")       # 새로 상장한 종목은 번호에 글자가 섞여 있다(0193T0)
+    path = os.path.join(HERE, "data", "kiwoom_min_%s.csv" % code)
+    old = []
+    if "--recent" in sys.argv and os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as f:
+            old = [(r["tm"], int(r["o"]), int(r["h"]), int(r["l"]), int(r["c"]), int(r["v"])) for r in csv.DictReader(f)]
+    last = max((r[0][:8] for r in old), default="")                                        # 이미 받은 마지막 날(그날은 다시 받아 덮어쓴다)
     client = get_client()
     rows, cont, key, pages, why = [], None, None, 0, "최대 화면 수"
     while pages < 400:
@@ -42,6 +49,9 @@ def main():
             why = "빈 화면"
             break
         rows += [(x["cntr_tm"], num(x["open_pric"]), num(x["high_pric"]), num(x["low_pric"]), num(x["cur_prc"]), num(x["trde_qty"])) for x in page]
+        if last and min(r[0][:8] for r in rows) < last:
+            why = "이미 받은 날까지 옴"
+            break
         c = r.continuation
         if not c.has_next or not c.next_key or c.next_key == key:
             why = "서버가 끝을 알림"
@@ -50,9 +60,11 @@ def main():
         time.sleep(0.4)
     if not rows:
         sys.exit("받은 분봉이 없습니다: " + why)
+    if old:                                                                                # 새로 받은 날은 새 것으로, 그 앞은 있던 것 그대로
+        first = min(r[0][:8] for r in rows if r[0][:8] >= last) if any(r[0][:8] >= last for r in rows) else last
+        rows = [r for r in old if r[0][:8] < first] + [r for r in rows if r[0][:8] >= first]
     rows.sort()
     os.makedirs(os.path.join(HERE, "data"), exist_ok=True)
-    path = os.path.join(HERE, "data", "kiwoom_min_%s.csv" % code)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["tm", "o", "h", "l", "c", "v"])

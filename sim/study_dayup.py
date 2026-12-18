@@ -124,13 +124,17 @@ def grid(tv, k, fill):
 TV = {c: L.load_bars_tv("collect/data/kiwoom_min_%s.csv" % c) for c in CODES}
 days = [d for d in TV["233740"] if d < END and d in TV["122630"] and len(TV["233740"][d]) >= 300 and len(TV["122630"][d]) >= 300 and d in PF["233740"] and d in PF["122630"]]
 M = {}
-for c in CODES:
+if len(days) < 60:
+    print("  1분봉이 %d일뿐이라 2부를 건너뜀(자료를 앞에서 끊었을 때)" % len(days)); CODES2 = ()
+else:
+    CODES2 = CODES
+for c in CODES2:
     Cl = np.array([grid(TV[c][d], 4, True) for d in days], float); Op = np.array([TV[c][d][0][1] for d in days], float)
     Hi = np.array([grid(TV[c][d], 2, True) for d in days], float); Lw = np.array([grid(TV[c][d], 3, True) for d in days], float)
     Vo = np.array([grid(TV[c][d], 5, False) for d in days], float); Tp = np.array([grid(TV[c][d], -1, True) for d in days], float)
     M[c] = {"P": np.concatenate([Op[:, None], Cl], axis=1), "H": Hi, "L": Lw, "V": Vo, "VW": np.cumsum(Tp * Vo, axis=1) / np.maximum(1, np.cumsum(Vo, axis=1))}
 mon = np.array([int(d[:6]) for d in days])
-for code, other in (("233740", "122630"), ("122630", "233740")):
+for code, other in ((("233740", "122630"), ("122630", "233740")) if CODES2 else ()):
     m, o = M[code], M[other]
     print("%s — %d일 (%s ~ %s)" % (CODES[code], len(days), days[0], days[-1]))
     for T in (5, 10, 30, 60, 120):

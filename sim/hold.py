@@ -4,6 +4,7 @@
     · 산다: 그날 첫 체결가(시가 동시호가에 시장가로 참여했다고 본다). after를 주면 그만큼(분) 뒤의 체결가에 한 칸 불리하게
     · 판다: 시가보다 stop% 넘게 내려간 체결이 나오면 그 값보다 한 칸 아래에 바로 판다. 안 나오면 마지막 체결가보다 한 칸 아래.
   plan_day(rows, vol5, …)  같은 날을 장중에 운용한다: 평균가 아래로 내려가면 정리하고 평균가 위로 올라오면 다시 산다. 거래 목록을 같이 돌려준다(§4-17).
+  plan_bars(g, o, c, vol5, …)  같은 운용을 1분봉으로 계산한다(틱이 없는 종목에 쓴다. web/build.py).
   일봉으로 어림할 때(daily_pct): 저가가 손절선 아래면 −stop − 0.15%, 아니면 종가 ÷ 시가.
 """
 import math
@@ -88,6 +89,38 @@ def plan_day(rows, vol5=0.0, after=0, stop_k=0.0, vexit=None, reent=0, tick=TICK
     if pos is not None:
         sell(rows[-1][0], rows[-1][1] - tick, "종가")
     return sum(x["pct"] for x in trades), trades
+
+
+def plan_bars(g, o, c, vol5=0.0, stop_k=0.0, vexit=None, reent=0, tick=TICK):
+    """plan_day와 같은 규칙을 1분봉으로 계산한다(틱이 없는 종목 · 날에 쓴다). g: ride.grid()의 (시, 고, 저, 종, 량, 평균가), o · c: 그날 시가 · 종가(동시호가).
+    장중 체결은 다음 1분봉 시가에 한 칸 불리하게. → (손익 %, [{"k_in", "buy", "k_out", "sell", "pct", "why"}]) — k는 장 시작 뒤 분."""
+    O, H, Lo, C, V, vw = g
+    nb = len(C)
+    line = o * (1 - stop_k * vol5 / 100.0) if stop_k and vol5 else 0
+    legs, pos, bp, k_in, re, pend = [], True, o, 0, 0, None
+
+    def sell(k, price, why):
+        legs.append({"k_in": k_in, "buy": bp, "k_out": k, "sell": price, "pct": price / bp * 100 - 100 - FEE2, "why": why})
+
+    for k in range(nb):
+        if pend == "sell":
+            sell(k, O[k] - tick, "평균가")
+            pos = False
+        elif pend == "buy":
+            bp, pos, k_in, re = O[k] + tick, True, k, re + 1
+        pend = None
+        if pos:
+            if line and Lo[k] <= line:
+                sell(k, min(line, O[k]) - tick, "손절")
+                pos = False
+                continue
+            if vexit and k >= vexit[0] and k < nb - 1 and C[k] < vw[k] * (1 - vexit[1] / 100.0):
+                pend = "sell"
+        elif re < reent and k < nb - 30 and C[k] > vw[k] and C[k] > line:
+            pend = "buy"
+    if pos:
+        sell(nb, c, "종가")
+    return sum(x["pct"] for x in legs), legs
 
 
 def daily_pct(o, low, c, stop=0.0):

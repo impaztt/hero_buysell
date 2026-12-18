@@ -59,5 +59,29 @@ class PlanDay(unittest.TestCase):
         self.assertEqual(len(tr), 1)
 
 
+class PlanBars(unittest.TestCase):
+    def bars(self, closes):
+        c = list(closes)
+        return c, c, c, c, [100] * len(c), [10000.0] * len(c)     # 시 = 고 = 저 = 종, 평균가는 10,000으로 고정
+
+    def test_plain_hold(self):
+        pct, legs = H.plan_bars(self.bars([10000] * 100), 10000, 10200)
+        self.assertEqual([x["why"] for x in legs], ["종가"])
+        self.assertAlmostEqual(pct, 2.0 - 0.03)
+
+    def test_exit_below_average_then_reentry(self):
+        closes = [10000] * 31 + [9850] * 5 + [10100] * 300
+        pct, legs = H.plan_bars(self.bars(closes), 10000, 10300, vol5=4.0, stop_k=0.75, vexit=(30, 1.0), reent=2)
+        self.assertEqual([x["why"] for x in legs], ["평균가", "종가"])
+        self.assertEqual((legs[0]["k_out"], legs[0]["sell"]), (32, 9845))     # 31분 봉을 보고 32분 시가에 한 칸 싸게
+        self.assertEqual((legs[1]["k_in"], legs[1]["buy"]), (37, 10105))      # 36분 봉이 평균가 위 → 37분 시가에 한 칸 비싸게
+
+    def test_hard_stop(self):
+        closes = [10000] * 10 + [9600] * 200
+        pct, legs = H.plan_bars(self.bars(closes), 10000, 9600, vol5=4.0, stop_k=0.75)
+        self.assertEqual(legs[0]["why"], "손절")
+        self.assertEqual(legs[0]["sell"], 9595)
+
+
 if __name__ == "__main__":
     unittest.main()
