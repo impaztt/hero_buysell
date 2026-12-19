@@ -244,12 +244,18 @@ def v3s_sapal():
              ["233740", {"nb": {"vwap_hi": 0, "quiet": 0.4, "rsi5": 70, "vwap_lo": 2}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)],
              ["122630", {"nb": {"vwap_hi": 0, "drop30": 1, "late": 300}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)],
              ["233160", {"nb": {"ema_hi": 0.3, "bb_hi": 1, "macd_dn": 0, "stoch_hi": 80, "near_hi": 0.1, "jump5": 1}}, dict(up=3, g=5, n_lots=100, stop=0, fill="through", fee=SP.KR_FEE)]]
+    # 30분 고점 돌파 타기(§4-45의 f4_brk2): 웹 = sim.sapal_eval + sim/sapal_strats/f4_brk2.py. 국내 종목 모두(팀이 고른 값) + 값을 바꾼 둘
+    B0 = {"W": 30, "b": 0.6, "k": 4, "kt": 3, "fair": 1}
+    for c in SP.KR:
+        cases.append([c, {"strat": "brk", "brk": B0}, dict(brk={}, cons=True)])
+    cases.append(["233740", {"strat": "brk", "brk": dict(B0, W=60, fair=0), "fill": "touch"}, dict(brk={"W": 3600, "fair": 0}, cons=False)])
+    cases.append(["122630", {"strat": "brk", "brk": dict(B0, b=0.3, k=2, kt=5)}, dict(brk={"b": 0.3, "k": 2.0, "kt": 5}, cons=True)])
     tmp = tempfile.mkdtemp()
     shutil.copytree(os.path.join(ROOT, "web", "out", "data"), os.path.join(tmp, "data"))
     js = ("<pre id=\"vout\"></pre><script>window.addEventListener('load', () => setTimeout(async () => { const out = {};"
-          "for (const [ix, [c, prm]] of %s.entries()) { Object.assign(st.sp, { up: 3, g: 5, stop: 0, upP: 0.1, gP: 0.2, stopP: 0, lots: 100, fill: 'through', usFee: 0.07 }, prm); st.sp.fon = {}; st.sp.flt = {};"
+          "for (const [ix, [c, prm]] of %s.entries()) { Object.assign(st.sp, { up: 3, g: 5, stop: 0, upP: 0.1, gP: 0.2, stopP: 0, lots: 100, fill: 'through', usFee: 0.07, strat: 'base', brk: { W: 30, b: 0.6, k: 4, kt: 3, fair: 1 } }, prm); st.sp.fon = {}; st.sp.flt = {};"
           "for (const k in (prm.nb || {})) { st.sp.fon[k] = true; st.sp.flt[k] = prm.nb[k]; } SPR.clear();"
-          "const R = await spRun(c); out[ix] = { sum: R.sum, n: R.rows.length, buys: R.buys, wr: R.wr }; }"
+          "const R = await spRun(c); out[ix] = { sum: R.sum, n: R.rows.length, buys: R.buys, wr: R.wr, days: R.rows.map(r => r.pct), nT: R.nT }; }"
           "document.getElementById('vout').textContent = JSON.stringify(out); }, 2500));</script>") % json.dumps([[c, prm] for c, prm, _ in cases])
     with open(page, encoding="utf-8") as f:
         open(os.path.join(tmp, "v.html"), "w", encoding="utf-8").write(f.read().replace("</body>", js + "</body>"))
@@ -265,6 +271,23 @@ def v3s_sapal():
     ok = True
     from sim import sapal_top as ST
     for ix, (c, prm, kw) in enumerate(cases):
+        if "brk" in kw:                                                     # 돌파 타기: 시험대(sapal_eval)의 날마다 손익과 맞댄다
+            from sim import sapal_eval as E
+            m = E.load_strategy(os.path.join(ROOT, "sim", "sapal_strats", "f4_brk2.py"))
+            pr = dict(m.PARAMS, **kw["brk"])
+            res = E.evaluate(lambda: m.make(pr), E.load([c], "all"), 100, kw["cons"]).get(c)
+            w = W[str(ix)]
+            if res is None:
+                print("   %-7s 돌파 타기 %-30s 시험대에 자료 없음 | 웹 %d일" % (c, json.dumps(prm["brk"]), w["n"]))
+                ok &= w["n"] == 0
+                continue
+            pd = [r[1] for r in res["days"]]
+            nt = sum(r[2] for r in res["days"]) / 100
+            dmax = max(abs(a - b) for a, b in zip(pd, w["days"])) if len(pd) == len(w["days"]) else float("inf")
+            good = len(pd) == w["n"] and dmax < 1e-9 and abs(nt - w["nT"]) < 1e-9
+            ok &= good
+            print("   %-7s 돌파 타기 %-44s 시험대 %+.6f%% · %d일 · 매매 %g번 | 웹 %+.6f%% · %d일 · %d번 · 날마다 가장 큰 차 %.1e %s" % (c, json.dumps(prm["brk"]) + (" 낙관적" if not kw["cons"] else ""), res["sum"], len(pd), nt, w["sum"], w["n"], w["nT"], dmax, "" if good else "← 어긋남!"))
+            continue
         days = SP.kr_days(c) if c in SP.KR else SP.us_days(c)
         if prm.get("nb"):                                                   # 사지 않는 조건을 켠 경우: sapal_top.run_skip + sapal.Feats
             mins, flt = SP.kr_minutes(c), {k: (-v if k in ("vwap_lo", "drop30") else v) for k, v in prm["nb"].items()}
