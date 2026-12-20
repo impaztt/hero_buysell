@@ -24,6 +24,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sim import lab as L
+from sim import pupcore as PC
 warnings.filterwarnings("ignore")
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
 CODES = {"122630": "KODEX 레버리지", "233740": "KODEX 코스닥150레버리지"}
@@ -34,26 +35,9 @@ def t(x):
     return float(x.mean() / (x.std(ddof=1) / np.sqrt(len(x)))) if len(x) > 2 and x.std() > 0 else 0.0
 
 def daily(code):
-    req = urllib.request.Request("https://api.stock.naver.com/chart/domestic/item/%s/day?startDateTime=200001010000&endDateTime=209912312359" % code, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=40) as r: d = json.loads(r.read().decode())
-    return {x["localDate"]: (x["openPrice"], x["highPrice"], x["lowPrice"], x["closePrice"], x.get("accumulatedTradingVolume") or 0) for x in d if x.get("openPrice") and x.get("closePrice") and x["localDate"] < END}
+    return PC.daily(code, END)
 
-def pre_features(D, dates):
-    """날짜별 장 시작 전 값. D: {날짜: (시,고,저,종,량)}. 반환 {날짜: {이름: 값}} (앞의 130일은 뺀다)."""
-    ds = sorted(D); O = np.array([D[d][0] for d in ds], float); H = np.array([D[d][1] for d in ds], float); Lo = np.array([D[d][2] for d in ds], float)
-    C = np.array([D[d][3] for d in ds], float); V = np.array([D[d][4] for d in ds], float)
-    out = {}
-    for i in range(130, len(ds)):
-        gap = np.log(O[i] / C[i - 1]) * 100
-        if abs(gap) > 25: continue
-        vol5 = float(((H[i - 5:i] - Lo[i - 5:i]) / O[i - 5:i]).mean() * 100)
-        rng = H[i - 1] - Lo[i - 1]
-        out[ds[i]] = {"gap": gap, "pd": np.log(C[i - 1] / O[i - 1]) * 100, "pn": np.log(O[i - 1] / C[i - 2]) * 100, "r5": np.log(C[i - 1] / C[i - 6]) * 100, "r20": np.log(C[i - 1] / C[i - 21]) * 100,
-                      "ma20": (C[i - 1] / C[i - 20:i].mean() - 1) * 100, "ma60": (C[i - 1] / C[i - 60:i].mean() - 1) * 100, "ma120": (C[i - 1] / C[i - 120:i].mean() - 1) * 100,
-                      "vol5": vol5, "vol20": float(((H[i - 20:i] - Lo[i - 20:i]) / O[i - 20:i]).mean() * 100), "cloc": (C[i - 1] - Lo[i - 1]) / rng if rng > 0 else 0.5,
-                      "vr": V[i - 1] / V[i - 21:i - 1].mean() if V[i - 21:i - 1].mean() > 0 else 1.0, "gapz": gap / vol5 if vol5 > 0 else 0.0,
-                      "y": np.log(C[i] / O[i]) * 100 - 0.03}
-    return out
+pre_features = PC.pre_features      # 재료 · 모델은 sim/pupcore.py에 있다(장 시작 1초 판정 sim/fastpup.py와 같이 쓴다)
 
 MODELS = {"로지스틱": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=500)),
           "부스팅": lambda: GradientBoostingClassifier(n_estimators=80, max_depth=2, learning_rate=0.05, subsample=0.8, random_state=0),
@@ -86,7 +70,7 @@ def report(label, y, P, res):
 DD = {c: daily(c) for c in CODES}; PF = {c: pre_features(DD[c], None) for c in CODES}
 RES = {"pre": [], "intra": [], "more": []}
 PUP = {c: {} for c in CODES}
-NAMES = ["gap", "pd", "pn", "r5", "r20", "ma20", "ma60", "ma120", "vol5", "vol20", "cloc", "vr", "gapz"]
+NAMES = PC.NAMES
 print("══ 1부. 장 시작 전에 아는 것으로 그날 시가 → 종가를 맞히기 (해마다 그 앞의 해들로만 배움) ══")
 for code, other in (("122630", "233740"), ("233740", "122630")):
     ds = [d for d in sorted(PF[code]) if d in PF[other]]
@@ -148,57 +132,19 @@ for code, other in ((("233740", "122630"), ("122630", "233740")) if CODES2 else 
         report("%s · 장 시작 %d분 뒤" % (CODES[code], T), y, walk(X, y, mon, 100), RES["intra"])
 
 print("\n══ 3부. 정보를 더한 확률(pup2): 전날 밤 미국 시장·VIX·환율·코스닥·코스피 지수 + 모델 다섯 개 평균 ══")
-def series(path):
-    req = urllib.request.Request("https://api.stock.naver.com/chart/%s/day?startDateTime=200001010000&endDateTime=209912312359" % path, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=40) as r: d = json.loads(r.read().decode())
-    out = {x["localDate"]: (float(x["openPrice"]), float(x["highPrice"]), float(x["lowPrice"]), float(x["closePrice"])) for x in d if x.get("openPrice") and x.get("closePrice") and x["localDate"] < END}
-    return out, sorted(out)
-def fx_series():
-    out = {}
-    for page in range(1, 80):
-        req = urllib.request.Request("https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=%d&pageSize=60" % page, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=40) as r: d = json.loads(r.read().decode())
-        if not d: break
-        for x in d: out[x["localTradedAt"][:10].replace("-", "")] = float(x["closePrice"].replace(",", ""))
-        if len(d) < 60: break
-    return out, sorted(out)
 try:
-    EXT = {k: series(p) for k, p in (("nq", "foreign/index/.IXIC"), ("sox", "foreign/index/.SOX"), ("spx", "foreign/index/.INX"), ("vix", "foreign/index/.VIX"), ("kq", "domestic/index/KOSDAQ"), ("ks", "domestic/index/KOSPI"))}
-    FX, FXK = fx_series()
+    EXT, (FX, FXK) = PC.fetch_ext(END)
 except Exception as e:
     EXT = None; print("  밖의 자료를 못 받아 3부를 건너뜀:", e)
-def before(name, d, k=0):
-    """그 자료에서 날짜가 d보다 앞선 것 중 가장 최근(k=0), 그 k개 앞. 미국 장은 한국 날짜 d의 새벽에 끝나므로 d보다 앞선 날짜까지만 쓴다."""
-    S, keys = EXT[name]; j = bisect.bisect_left(keys, d) - 1 - k
-    return S[keys[j]] if j >= 0 else None
-def more(d):
-    f = []
-    for n in ("nq", "sox", "spx"):
-        a, b_, c5 = before(n, d), before(n, d, 1), before(n, d, 5)
-        f += [np.log(a[3] / b_[3]) * 100 if a and b_ else 0.0, np.log(a[3] / a[0]) * 100 if a else 0.0, np.log(a[3] / c5[3]) * 100 if a and c5 else 0.0]
-    a, b_ = before("vix", d), before("vix", d, 1)
-    f += [a[3] if a else 20.0, np.log(a[3] / b_[3]) * 100 if a and b_ else 0.0]
-    gaps = {}
-    for n in ("kq", "ks"):
-        a, b_ = before(n, d), before(n, d, 1); S = EXT[n][0]
-        gaps[n] = np.log(S[d][0] / a[3]) * 100 if a and d in S else 0.0
-        f += [np.log(a[3] / a[0]) * 100 if a else 0.0, np.log(a[3] / b_[3]) * 100 if a and b_ else 0.0, gaps[n]]
-    j = bisect.bisect_left(FXK, d) - 1
-    f += [np.log(FX[FXK[j]] / FX[FXK[j - 1]]) * 100 if j >= 1 else 0.0, np.log(FX[FXK[j]] / FX[FXK[j - 5]]) * 100 if j >= 5 else 0.0]
-    return f, f[0], gaps
-M5 = {"비슷한 날 30일": lambda: make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=30)), "비슷한 날 60일": lambda: make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=60)),
-      "로지스틱": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=0.05, max_iter=800)),
-      "부스팅": lambda: GradientBoostingClassifier(n_estimators=120, max_depth=2, learning_rate=0.04, subsample=0.8, random_state=0),
-      "숲": lambda: RandomForestClassifier(n_estimators=300, max_depth=4, min_samples_leaf=20, random_state=0, n_jobs=-1)}
+M5 = PC.models5()
 if EXT:
     for code, other in (("233740", "122630"), ("122630", "233740")):
         ds = [d for d in sorted(PF[code]) if d in PF[other]]
         rows = []
         for d in ds:
-            f, nq, gaps = more(d); g = PF[code][d]["gap"]
-            rows.append([PF[code][d][k] for k in NAMES] + [PF[other][d][k] for k in ("gap", "pd", "r5", "ma20")] + [g - PF[other][d]["gap"]] +
-                        [1.0 if datetime.date(int(d[:4]), int(d[4:6]), int(d[6:])).weekday() == w else 0.0 for w in range(4)] + f + [g - 2 * nq, g - 2 * gaps["kq"], g - 2 * gaps["ks"]])
-        X = np.clip(np.nan_to_num(np.array(rows, float)), -60, 60); y = np.array([PF[code][d]["y"] for d in ds]); yr = np.array([int(d[:4]) for d in ds])
+            f, nq, gaps = PC.more(EXT, FX, FXK, d)
+            rows.append(PC.row(PF[code][d], PF[other][d], d, f, nq, gaps))
+        X = PC.clip(rows); y = np.array([PF[code][d]["y"] for d in ds]); yr = np.array([int(d[:4]) for d in ds])
         P = np.full((len(M5), len(y)), np.nan)
         for g_ in sorted(set(yr)):
             tr = yr < g_; te = yr == g_

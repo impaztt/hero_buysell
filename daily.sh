@@ -37,6 +37,9 @@ python3 -m sim.rethink | sed -n '1,4p' | cut -c1-200
 step "장부"
 python3 -m sim.ledger
 
+step "그림자 매매 맞대기(§4-46, 오늘 받은 실시간 원본 → 일봉 · 저장된 판단 값)"
+python3 -m live.shadow reconcile --day "$(date +%Y%m%d)" | grep -v '^   기록:'
+
 step "사팔사팔 후보 지켜보기(§4-45, 2026-12-18 뒤의 새 날만 · 종목 평균 합)"
 printf '장 끝 들고 가기(3%%)  '; python3 -m sim.sapal_eval sim/sapal_strats/f1_close.py --params '{"thr": 3.0}' --after 20261218 | tail -1
 printf '30분 고점 돌파 타기   '; python3 -m sim.sapal_eval sim/sapal_strats/f4_brk2.py --after 20261218 | tail -1
