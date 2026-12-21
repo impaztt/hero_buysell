@@ -3,6 +3,7 @@
 
   python -m web.build              collect/data의 자료 → web/out/index.html(브라우저로 바로 연다), web/out/data/*.js
   python -m web.build --open       만들고 나서 연다(macOS)
+  python -m web.build --shadow     그림자 매매 자료(data/sh.js)와 틀만 다시(몇 초)
 
 들어가는 자료
   collect/data/pup_233740.json     그날의 판단(오를 확률, 밤사이 간격) — sim/study_dayup.py
@@ -225,6 +226,106 @@ def build_sapal(out_dir, data="collect/data"):
     return files
 
 
+SH_KEEP = ("code", "name", "go", "open_tick", "close_tick", "day_ret", "ret_0901", "ret_0905", "buy", "buy_t", "qty", "blocked", "sell", "sell_t",
+           "shadow_ret", "sim_ret", "diff_ret_pp", "real_slip_pct", "sim_slip_pct", "pnl_krw", "max_drawdown_pct", "problem", "sim_from")
+
+
+def _sh_end(path):
+    """그림자 매매 기록(jsonl)의 마지막 'end' 줄(그날의 요약). 아직 돌고 있으면 None."""
+    end = None
+    for line in open(path, encoding="utf-8"):
+        if '"kind": "end"' in line:
+            end = json.loads(line)
+    return end
+
+
+def _sh_rows(e):
+    return [{k: r[k] for k in SH_KEEP if r.get(k) is not None} for r in (e or {}).get("rows", [])]
+
+
+def _sh_dec(e):
+    d = (e or {}).get("decision") or {}
+    return {k: d.get(k) for k in ("go", "reason", "pup2", "gz", "a", "g", "latency_s", "took_ms", "source")} | {"t": (e or {}).get("t_decision")}
+
+
+def _sh_live(path, day, shdir):
+    """장중 기록에서 연결 · 시가 · 판정 · 가상 주문의 흐름을 뽑는다(끝나기 전에도)."""
+    x = {"day": day, "src": "live", "drops": 0, "first_try": None, "conn": None, "late": None, "opens": {}, "idx": {}, "dec": None, "orders": [], "alerts": [], "last": None}
+    for line in open(path, encoding="utf-8"):
+        r = json.loads(line)
+        k, t = r.get("kind"), r.get("t")
+        if t:
+            x["last"] = t
+        if k == "market_event":
+            ty = r.get("type")
+            if ty == "disconnected":
+                x["drops"] += 1
+                x["first_try"] = x["first_try"] or t
+            elif ty == "connected" and not x["conn"]:
+                x["conn"] = t
+                x["first_try"] = x["first_try"] or t
+        elif k == "late_start":
+            x["late"] = t
+        elif k == "open":
+            x["opens"][r["code"]] = {"t": t, "price": r.get("price"), "src": r.get("source")}
+        elif k == "index_open":
+            x["idx"][r["name"]] = r.get("open")
+        elif k == "decision":
+            x["dec"] = {kk: r.get(kk) for kk in ("go", "reason", "pup2", "gz", "a", "g", "latency_s", "took_ms", "source")} | {"t": t}
+        elif k == "virtual_order":
+            x["orders"].append({kk: r.get(kk) for kk in ("code", "side", "qty", "price_assumed", "allowed", "blocked_by")} | {"t": t})
+        elif k == "alert":
+            x["alerts"].append({"t": t, "msg": r.get("msg")})
+    x["alerts"] = x["alerts"][-6:]
+    e = _sh_end(path)
+    x["done"] = e is not None
+    if e:
+        x["dec"] = _sh_dec(e) if (e.get("decision") or {}).get("reason") else x["dec"]
+        x["rows"] = _sh_rows(e)
+        x["theme"] = {k: v for k, v in (e.get("theme_eod") or {}).items() if k != "rows"} or None
+        x["no_close"], x["halted"] = e.get("no_close"), e.get("halted")
+    rc = os.path.join(shdir, "shadow_%s_reconcile.jsonl" % day)              # 장 뒤 맞대기(받은 원본을 저장된 판단 값으로 다시)
+    if os.path.exists(rc):
+        e2 = _sh_end(rc)
+        if e2:
+            x["dec2"], x["rows2"] = _sh_dec(e2), _sh_rows(e2)
+    run = os.path.join(shdir, "run_%s.txt" % day)
+    if os.path.exists(run):
+        for line in open(run, encoding="utf-8", errors="replace"):
+            if line.startswith("== "):
+                x["started"] = line[3:11]
+                break
+    return x
+
+
+def build_shadow(out_dir, data="collect/data"):
+    """그림자 매매(§4-47) 화면 자료: data/sh.js. 실제 장중 기록(live)과 받아 둔 틱으로 다시 흘려 본 연습(replay)."""
+    shdir = os.path.join(data, "shadow")
+    live, rep = [], []
+    if os.path.isdir(shdir):
+        for f in sorted(os.listdir(shdir)):
+            if not f.startswith("shadow_"):
+                continue
+            day, tag = f[7:15], f[15:].replace(".jsonl", "")
+            if tag == "_live":
+                live.append(_sh_live(os.path.join(shdir, f), day, shdir))
+            elif tag == "_replay":
+                e = _sh_end(os.path.join(shdir, f))
+                if e:
+                    rep.append({"day": day, "src": "replay", "dec": _sh_dec(e), "rows": _sh_rows(e)})
+    sh = {"made": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "targets": [["233740", 1.0], ["229200", 0.7]], "live": live, "replay": rep, "replay_latency_s": 2}
+    with open(os.path.join(out_dir, "sh.js"), "w", encoding="utf-8") as f:
+        f.write("window.SHADOW=" + json.dumps(sh, ensure_ascii=False, separators=(",", ":")) + ";")
+    return len(live), len(rep)
+
+
+def write_html():
+    body = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
+    open(os.path.join(OUT, "artifact.html"), "w", encoding="utf-8").write(body)
+    open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(
+        '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + body + "</body></html>")
+
+
 def load_th(data):
     """보정 규칙의 해마다의 기준(sim/recal.py가 만든 collect/data/recal.json). 없으면 받아 둔 긴 일봉으로 그 자리에서 고르고, 그것도 없으면 0.55."""
     path = os.path.join(data, "recal.json")
@@ -299,10 +400,8 @@ def build(data="collect/data", start="20220101"):     # 2022년 1월부터(§4-3
     with open(os.path.join(OUT, "data", "core.js"), "w", encoding="utf-8") as f:
         f.write("window.CORE=" + json.dumps(core, ensure_ascii=False, separators=(",", ":")) + ";")
     nsp = build_sapal(os.path.join(OUT, "data"), data)
-    body = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
-    open(os.path.join(OUT, "artifact.html"), "w", encoding="utf-8").write(body)
-    open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(
-        '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + body + "</body></html>")
+    build_shadow(os.path.join(OUT, "data"), data)
+    write_html()
     size = sum(os.path.getsize(os.path.join(OUT, "data", f)) for f in os.listdir(os.path.join(OUT, "data")))
     print("%s ~ %s %d거래일(새 기본으로 하는 날 %d일 · 보정 %d일 · 예전 조건 %d일), 종목 %d개, 하루 그림이 있는 종목 %d개, 사팔사팔 종목 %d개, 자료 %.1fMB(파일 %d개) → %s" % (
         days[0], days[-1], len(days), sum(gc), sum(gcal), sum(go), len(lst), nmin, nsp, size / 1e6, len(os.listdir(os.path.join(OUT, "data"))), os.path.join(OUT, "index.html")))
@@ -313,6 +412,11 @@ def build(data="collect/data", start="20220101"):     # 2022년 1월부터(§4-3
 
 
 if __name__ == "__main__":
-    build()
+    if "--shadow" in sys.argv:                                         # 그림자 매매 자료(data/sh.js)와 틀만 다시(몇 초). 장중 · 장 뒤에 그림자 매매 화면만 새로 볼 때
+        nl, nr = build_shadow(os.path.join(OUT, "data"))
+        write_html()
+        print("그림자 매매: 실제 %d일 · 연습 %d일 → %s" % (nl, nr, os.path.join(OUT, "data", "sh.js")))
+    else:
+        build()
     if "--open" in sys.argv:
         subprocess.run(["open", os.path.join(OUT, "index.html")])

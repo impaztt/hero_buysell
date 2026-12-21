@@ -180,7 +180,7 @@ KODEX 레버리지(122630)를 호가 4·5·6칸 간격으로 사고파는 격자
 - `sim/study_daytype.py`(낮에 오를 날의 조건, numpy 필요), `sim/study_nextmove.py`(한 칸 단위 방향) — §4-12. `sim/study_dayup.py`(오늘 오를 확률을 과거 사례로 배워 처음 보는 해에 채점, `pup_<종목>.json`을 쓴다. numpy·scikit-learn 필요) — §4-13.
 - `sim/study.py`, `sim/study_ml.py` — 자료의 성질을 재는 통계와 기계학습 확인. numpy·scikit-learn이 필요해 `PYTHONPATH=. uv run --with numpy --with scikit-learn python sim/study_ml.py`처럼 돌린다.
 - `sim/grid_sim.py`, `sim/run_real.py` — 격자(내려올 때마다 매수). `sim/ticks.py` — 체결 파일 읽기. `sim/synth.py`, `sim/run_synth.py` — 1분봉 가상 틱(참고용).
-- `web/` — 종목 · 규칙 · 날짜를 골라 보고 돈으로 돌려 보는 웹페이지(§4-24 · §4-24 · §4-26 ~ §4-32. 계좌 둘(퇴직연금 / 일반) × 대시보드 · 종목(카드 · 목록) · 종목 상세). `template.html`(틀), `build.py`(`python -m web.build` → `web/out/index.html`과 `web/out/data/`), `watchlist.json`(하루 그림까지 보는 관심 종목 60개, 1분봉은 키움이 주는 2025-12부터). `web/out/`은 저장소에 올리지 않는다.
+- `web/` — 종목 · 규칙 · 날짜를 골라 보고 돈으로 돌려 보는 웹페이지(§4-24 · §4-24 · §4-26 ~ §4-32. 계좌 둘(퇴직연금 / 일반) × 대시보드 · 종목(카드 · 목록) · 종목 상세, 그리고 사팔사팔 · 그림자 매매 화면). 대시보드 맨 위에 보는 법 세 칸, '내 종목 성과'에 '그 기간 이 방식대로 했다면 얼마'를 한 문단과 막대 셋(이 방식 · 매일 · 들고 있기)으로 보인다. 그림자 매매 화면은 `collect/data/shadow/`의 실제 날(live) · 연습(replay) 기록을 `data/sh.js`로 읽는다. `template.html`(틀), `build.py`(`python -m web.build` → `web/out/index.html`과 `web/out/data/`), `watchlist.json`(하루 그림까지 보는 관심 종목 60개, 1분봉은 키움이 주는 2025-12부터). `web/out/`은 저장소에 올리지 않는다.
 - `daily.sh` — 장이 끝난 뒤 한 번 돌리는 묶음(틱, 관심 종목 1분봉, ETF 일봉, 오를 확률, 장부, 웹페이지).
 - `morning.sh` — 장이 열린 뒤 한 번 돌리는 묶음(오늘 시가까지의 오를 확률, 오늘 값, 웹페이지). 오늘의 판단이 웹페이지 맨 위에 나온다(§4-27).
 - `tests/` — `python -m unittest discover -s tests`
@@ -205,6 +205,7 @@ python -m sim.ride                              # RSI·수급 타기: 날의 범
 ./daily.sh                                      # 장이 끝난 뒤 한 번: 자료 받기 → 오를 확률 → 장부 → 웹페이지(약 10분). --no-web이면 웹페이지는 빼고
 ./morning.sh                                    # 장이 열린 뒤(09:01 이후) 한 번: 오늘의 판단 + 오늘 값 → 웹페이지(약 1분). --quick이면 오늘 값과 웹페이지만
 python -m web.build --open                      # 웹페이지만 다시 만들어 연다(web/out/index.html)
+python -m web.build --shadow                    # 그림자 매매 화면 자료(data/sh.js)와 틀만 다시(몇 초, 장중 · 장 뒤)
 python -m sim.recal                             # 보정 규칙: 해마다 앞의 해들로 기준을 다시 고름 → collect/data/recal.json(--no-fetch면 받아 둔 일봉으로만)
 python -m sim.sapal                             # 사팔사팔 기본 조건 성적(국내 실제 틱 · 미국 1분봉 근사). --up 3 --g 5 --up-pct 0.1 --g-pct 0.2 --lots 100 --us-fee 0.07
 python collect/yahoo_minute.py                  # 미국 2 · 3배 ETF 1분봉(야후, 최근 약 30일)

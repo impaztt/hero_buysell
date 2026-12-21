@@ -255,6 +255,48 @@ details.more > * + * { margin-top: 10px; }
 .notes b { color: var(--ink); }
 .empty { padding: 18px; border: 1px dashed var(--axis); border-radius: 12px; color: var(--ink2); font-size: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 @media (max-width: 560px) { .crow { grid-template-columns: 1fr; } .crow > .cl { padding-top: 0; } }
+/* 대시보드: 보는 법 세 칸과 '이 기간 이렇게 했다면' 이야기 칸 */
+.guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.guide .g { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.guide .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--page); font-weight: 750; font-size: 12.5px; display: grid; place-items: center; margin-top: 1px; }
+.guide b { display: block; font-size: 14px; }
+.guide span { font-size: 12.5px; color: var(--ink2); line-height: 1.45; }
+@media (max-width: 860px) { .guide { grid-template-columns: 1fr; } }
+.story { background: var(--tint); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.story .big { font-size: 16.5px; line-height: 1.55; }
+.story .big b { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.story .how { font-size: 13.5px; color: var(--ink2); line-height: 1.55; }
+.cmpb { display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; }
+.cmpb .cr { display: grid; grid-template-columns: minmax(0, 13em) minmax(60px, 1fr) auto; gap: 4px 12px; align-items: center; }
+.cmpb .lb { color: var(--ink2); }
+.cmpb .tr { position: relative; height: 14px; }
+.cmpb .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
+.cmpb .s0 { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--ink2); }
+.cmpb .vv { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; text-align: right; }
+.cmpb .vv small { font-weight: 500; color: var(--ink2); margin-left: 6px; font-size: 12.5px; }
+@media (max-width: 560px) { .cmpb .cr { grid-template-columns: minmax(0, 1fr) auto; } .cmpb .tr { grid-column: 1 / -1; order: 3; } }
+/* 그림자 매매 */
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--ink2); }
+.flow .f { background: var(--tint); border-radius: 8px; padding: 4px 10px; } .flow .ar { color: var(--muted); }
+.tl { display: flex; flex-direction: column; }
+.tl .it { display: grid; grid-template-columns: 62px 24px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--grid); }
+.tl .it:first-child { border-top: 0; }
+.tl .tm { font-variant-numeric: tabular-nums; color: var(--ink2); font-size: 13px; padding-top: 2px; }
+.tl .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; border: 1.5px solid var(--axis); color: var(--muted); }
+.tl .ic.ok { border-color: var(--ink); color: var(--ink); } .tl .ic.bad { border-color: var(--loss); color: var(--loss); } .tl .ic.wait { border-style: dashed; }
+.tl .tx b { display: block; font-size: 14.5px; } .tl .tx span { font-size: 13px; color: var(--ink2); }
+.pbar { height: 10px; border-radius: 6px; background: var(--tint); overflow: hidden; } .pbar i { display: block; height: 100%; background: var(--ink); border-radius: 6px; }
+.gate { display: flex; flex-direction: column; font-size: 13.5px; }
+.gate .gr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--grid); }
+.gate .gr:first-child { border-top: 0; } .gate .gr .sub { grid-column: 1 / -1; }
+.tag { font-size: 12px; font-weight: 650; padding: 1px 8px; border-radius: 6px; border: 1.5px solid var(--axis); color: var(--ink2); white-space: nowrap; }
+.tag.ok { border-color: var(--ink); color: var(--ink); } .tag.bad { border-color: var(--loss); color: var(--loss); }
+.pair { display: flex; flex-direction: column; gap: 6px; }
+.pair .pr { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 14em); gap: 10px; align-items: center; font-size: 13px; }
+.pair .trk { position: relative; height: 26px; } .pair .trk::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; border-left: 1px solid var(--axis); }
+.pair .b { position: absolute; height: 11px; } .pair .b.s { top: 1px; background: var(--ink); } .pair .b.m { top: 14px; background: var(--liq); }
+.pair .vv { font-variant-numeric: tabular-nums; color: var(--ink2); }
+@media (max-width: 560px) { .pair .pr { grid-template-columns: 44px minmax(0, 1fr); } .pair .vv { grid-column: 1 / -1; } }
 </style>
 
 <div class="wrap">
@@ -292,10 +334,16 @@ details.more > * + * { margin-top: 10px; }
   <!-- 대시보드 -->
   <div id="v-dash">
     <p class="sub" id="t-eye"></p>
+    <div class="guide">
+      <div class="g"><span class="n">1</span><div><b>오늘 살까?</b><span>바로 아래 첫 카드가 오늘의 판정입니다. '산다'면 9시 1분쯤 사서 그날 장 끝(15:30)에 팝니다.</span></div></div>
+      <div class="g"><span class="n">2</span><div><b>이 방식이 과거에 통했나?</b><span>'내 종목 성과'에서 기간을 고르면, 그 기간 동안 날마다 이 방식대로 했다면 돈이 얼마가 됐는지 나옵니다.</span></div></div>
+      <div class="g"><span class="n">3</span><div><b>그날 무슨 일이 있었나?</b><span>그림이나 표에서 날을 누르면 그날 산 값 · 판 값 · 손익이 나옵니다.</span></div></div>
+    </div>
     <div class="stats4" id="t-stats"></div>
     <section class="card">
       <div class="ch"><h2 id="p-h"></h2><span class="seg" id="p-per" role="group" aria-label="기간"></span></div>
       <div class="chips" id="p-chips"></div>
+      <div class="story" id="p-story" hidden></div>
       <div class="kpis" id="p-kpis"></div>
       <div class="kpis" id="p-rob"></div>
       <div class="legend"><span><i class="key-line" style="border-color:var(--ink)"></i>이 방식</span><span><i class="key-line" style="border-color:var(--liq)"></i>매일 샀다면</span><span><i class="key-line" style="border-color:var(--carry)"></i>사서 들고 있었다면</span>
@@ -398,6 +446,46 @@ details.more > * + * { margin-top: 10px; }
       </section>
     </div>
   </div>
+  <!-- 그림자 매매 -->
+  <div id="v-shadow" hidden>
+    <section class="card">
+      <div class="ch"><h2>그림자 매매 · 주문 없이 '샀다면'만 적는 연습</h2><span class="sub" id="sh-made"></span></div>
+      <p class="say">평일 아침 8시 35분에 이 맥에서 저절로 켜져 키움 실시간 시세를 받습니다. 9시 시가가 나오면 1초 안에 판정하고, '산다'면 그 순간의 매도호가에 <b>샀다고 적기만</b> 하고 장 끝(15:30) 종가에 팔았다고 적습니다. <b>실제 주문은 내지 않습니다.</b></p>
+      <div class="flow"><span class="f">08:35 켜짐</span><span class="ar">→</span><span class="f">키움 연결</span><span class="ar">→</span><span class="f">9:00 시가</span><span class="ar">→</span><span class="f">1초 안에 판정</span><span class="ar">→</span><span class="f">산다면 가상 매수</span><span class="ar">→</span><span class="f">15:30 가상 매도</span><span class="ar">→</span><span class="f">장 뒤 시뮬레이션과 맞대기</span></div>
+      <p class="sub">목적은 돈을 버는지가 아니라 <b>과거 계산(시뮬레이션)대로 실제로 살 수 있는지</b>를 보는 것입니다. 20거래일 동안 기준을 넘으면 모의투자(주문은 내지만 가짜 돈)로 넘어갑니다.</p>
+    </section>
+    <div class="dgrid">
+      <section class="card s7">
+        <div class="ch"><h2 id="sh-dh"></h2><span class="sub" id="sh-dst"></span></div>
+        <div class="tl" id="sh-tl"></div>
+        <div class="kpis" id="sh-dk"></div>
+        <p class="sub" id="sh-dnote"></p>
+      </section>
+      <section class="card s5">
+        <div class="ch"><h2>모의투자로 넘어가는 기준</h2></div>
+        <div id="sh-prog"></div>
+        <div class="gate" id="sh-gate"></div>
+        <p class="sub">기준 숫자는 제안이고 사용자가 정합니다. '연습'은 지난 날의 틱으로 미리 재 본 값입니다.</p>
+      </section>
+    </div>
+    <section class="card">
+      <div class="ch"><h2>날마다의 기록</h2><span class="seg" id="sh-code" role="group" aria-label="종목"></span></div>
+      <p class="say" id="sh-sum"></p>
+      <div class="legend"><span><i class="key-box" style="background:var(--ink)"></i>그림자: 판정 순간의 실제 매도호가에 샀다면</span><span><i class="key-box" style="background:var(--liq)"></i>시뮬레이션: 과거 계산이 가정한 값(시가 + 늦게 사는 비용)</span></div>
+      <div class="pair" id="sh-pair"></div>
+      <p class="sub" id="sh-tsub"></p>
+      <div class="tablewrap"><table id="sh-table"></table></div>
+    </section>
+    <section class="card">
+      <details class="more"><summary>'연습' 기록은 무엇이고, 그림자 매매로도 알 수 없는 것</summary>
+        <ul class="notes">
+          <li><b>연습</b>: 받아 둔 지난 22거래일(2026-11-19 ~ 12-18)의 실제 체결 · 호가 기록을 장중처럼 한 줄씩 흘려 넣어 같은 프로그램을 돌린 것입니다. 판정은 시가 뒤 2초에 났다고 봤습니다(1초 판정 + 지수 시가를 기다리는 시간).</li>
+          <li><b>그림자 손익</b>은 판정 순간의 매도호가에 사서 장 끝 종가 단일가에 팔고 수수료(각 0.015%)를 뺀 값입니다. <b>시뮬레이션 손익</b>은 과거 계산(대시보드)과 같은 가정, 곧 시가에 '늦게 사는 비용'(직전 5일 하루 폭 × 0.027 + 호가 반 칸)을 더한 값에 사서 종가에 판 값입니다.</li>
+          <li>주문을 내지 않으므로, 우리 주문이 가격을 움직이는 영향과 원하는 수량이 다 체결되지 않는 경우는 알 수 없습니다. 그것은 모의투자 · 실전 소액에서 봅니다.</li>
+          <li>맥이 잠들거나 인터넷이 끊기면 그날 기록이 빠집니다. 평일 08:55 전에 맥이 깨어 있고 인터넷에 붙어 있어야 합니다.</li>
+        </ul></details>
+    </section>
+  </div>
   <!-- 사팔사팔 -->
   <div id="v-sapal" hidden>
     <section class="card">
@@ -466,6 +554,7 @@ details.more > * + * { margin-top: 10px; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="data/core.js"></script>
 <script src="data/s_index.js"></script>
+<script src="data/sh.js"></script>
 <script>
 const SP = window.SAPAL || { list: [] }, SPBY = Object.fromEntries(SP.list.map(x => [x.c, x]));
 const K = window.CORE, DAYS = K.days, GO = K.go, WC = K.wc || K.go, WC2 = K.wc2 || WC, PB = K.pb || {}, TH = K.th || {}, N = DAYS.length, LIST = K.list, BY = Object.fromEntries(LIST.map(x => [x.c, x]));
@@ -523,9 +612,11 @@ function rangeOf() { const last = DAYS[END - 1], back = n => DAYS[Math.max(0, EN
 const perLabel = () => { const [a, b] = rangeOf(), lb = PERS.find(p => p[0] === st.per)[1]; return `${st.per === 'custom' ? '' : lb + ' · '}${ymd(DAYS.find(d => d >= a) || a)} ~ ${ymd(DAYS.slice(0, END).findLast(d => d <= b) || b)}`; };
 // ── 주소: #pen-dash, #gen-list, #pen-etf-233740, #pen-etf-233740-20261215 ──
 function readHash() { const s = location.hash.slice(1); if (!s || s.includes('=')) return; const p = s.split('-');
+  if (p[0] === 'shadow') { st.mode = 'shadow'; if (p[1] && /^\w{6}$/.test(p[1])) st.shc = p[1]; return; }
   if (p[0] === 'sapal') { st.mode = 'sapal'; st.sp.date = null; st.sp.strat = p.includes('brk') ? 'brk' : 'base'; for (const x of p.slice(1)) { if (SPBY[x]) st.sp.code = x; else if (/^\d{8}$/.test(x)) st.sp.date = x; } return; } st.mode = 'etf';
   if (ACCT[p[0]]) st.acct = p[0]; if (p[1] === 'list') st.view = 'list'; else if (p[1] === 'etf' && BY[p[2]]) { st.view = 'etf'; st.code = p[2]; st.date = DAYS.includes(p[3]) ? p[3] : null; } else st.view = 'dash'; }
-function writeHash() { if (st.mode === 'sapal') { const q = `sapal-${st.sp.code}` + (st.sp.date ? '-' + st.sp.date : '') + (st.sp.strat === 'brk' ? '-brk' : ''); if (location.hash.slice(1) !== q) history.replaceState(null, '', '#' + q); return; }
+function writeHash() { if (st.mode === 'shadow') { const q = 'shadow' + (st.shc && st.shc !== '233740' ? '-' + st.shc : ''); if (location.hash.slice(1) !== q) history.replaceState(null, '', '#' + q); return; }
+  if (st.mode === 'sapal') { const q = `sapal-${st.sp.code}` + (st.sp.date ? '-' + st.sp.date : '') + (st.sp.strat === 'brk' ? '-brk' : ''); if (location.hash.slice(1) !== q) history.replaceState(null, '', '#' + q); return; }
   const s = `${st.acct}-${st.view}` + (st.view === 'etf' ? '-' + st.code + (st.date ? '-' + st.date : '') : ''); if (location.hash.slice(1) !== s) history.replaceState(null, '', '#' + s); }
 // ── 자료 ──
 function dec16(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return Array.from(new Int16Array(u.buffer), v => (v === -32768 ? null : v / 100)); }
@@ -756,6 +847,7 @@ async function drawDash() {
   if (A.cd && fracOf(A.stars) < 1) await prices(CDC);
   const R = A.stars.length ? await sim(A.stars) : null; if (my !== token) return;
   $('p-h').textContent = `★ 내 종목 성과 · ${perLabel()}`;
+  drawStory(R);
   if (!R || !R.rows.length) { kpis($('p-kpis'), []); $('p-chart').textContent = ''; $('p-note').textContent = R ? '이 기간에는 자료가 없습니다. 기간을 넓혀 보세요.' : '오른쪽 종목 칸이나 종목 화면에서 ☆를 눌러 내 종목을 담으면 여기에 성과가 나옵니다.';
     $('m-box').textContent = ''; $('m-note').textContent = ''; $('g-list').textContent = ''; $('c-card').hidden = true; $('g-mgrid').textContent = ''; return; }
   kpis($('p-kpis'), [['남은 돈', man(R.E), `${R.E >= R.S ? '번 돈' : '잃은 돈'} ${man(Math.abs(R.E - R.S))} · 시작 ${man(R.S)}`, up(R.ret), true], ['수익률', pct(R.ret, 1), R.yr != null ? `1년 환산 ${pct(R.yr, 1)}` : '', up(R.ret)],
@@ -815,6 +907,97 @@ async function drawDash() {
       a.o.rule === 'now' || st.rule === 'now' ? h('div', 't2', '예전 조건은 2025-12 ~ 2026-12에 맞춘 조건이라, 그 기간이 들어간 전체 값은 좋게 나옵니다.') : null, a.note ? h('div', 't2', a.note) : null), b)); }
   if (out.length) gl.append(h('p', 'sub', R.unseen != null ? "평가는 처음 보는 기간(2025년 11월까지)의 수익률로 했습니다." : '이 기간에는 처음 보는 기간이 없어 전체 값으로 평가했습니다.'));
   if (!out.length) gl.append(h('p', 'sub', '비교할 것이 없습니다.'));
+}
+// '이 기간 동안 이 방식대로 했다면'을 한 문장과 세 막대로(처음 보는 사람용)
+function drawStory(R) { const box = $('p-story'); box.textContent = ''; box.hidden = !(R && R.rows.length); if (box.hidden) return;
+  const a = DAYS[R.rows[0].i], b = DAYS[R.rows[R.rows.length - 1].i], nm = R.codes.map(c => BY[c].n), n = R.rows.length, on = R.on.length;
+  const who = nm.length === 1 ? nm[0] : `★ 내 종목 ${nm.length}개(${nm.slice(0, 2).join(' · ')}${nm.length > 2 ? ' 등' : ''})`;
+  box.append(h('div', 'big', `${kday(a)}에 ${who}에 ${man(R.S)}을 넣고 이 방식대로 했다면, ${kday(b)}에는 `, h('b', up(R.ret), man(R.E)), ` (${pct(R.ret, 1)})이 됩니다.`));
+  box.append(h('div', 'how', h('b', '', '이 방식: '), `아침 9시 판정이 '산다'인 날에만 ${R.real ? '9시 1분쯤' : '시가에'} 사서 그날 장 끝(15:30)${R.rule === 'calcap' ? ', 많이 빠지면 그 자리' : ''}에 모두 팝니다. 밤에는 들고 있지 않고, '쉰다'인 날은 아무것도 하지 않습니다.`
+    + (R.f < 1 ? ` 한 번에 계좌의 ${Math.round(R.f * 100)}%까지만 넣습니다${R.useCd ? '(나머지는 늘 CD금리 ETF에)' : ''}.` : '') + (R.size ? ' 크게 출렁이는 때는 덜 넣습니다.' : '') + (R.comp ? ' 번 돈은 다음에 같이 넣습니다.' : ' 늘 처음 금액만큼만 넣습니다.')));
+  box.append(h('div', 'how', `이 기간 ${nf.format(n)}거래일 가운데 산 날은 ${on}일(이익 ${R.win}일 · 손실 ${on - R.win}일)이고, 나머지 ${nf.format(n - on)}일은 쉬었습니다.` + (LIVE ? ' 오늘은 장이 끝나야 들어갑니다.' : '')));
+  const L = [['이 방식(고른 날만)', R.E, R.ret, 'var(--ink)'], ['날을 고르지 않고 매일 샀다면', R.cmp.every.E, R.cmp.every.ret, 'var(--liq)'], ['첫날 사서 계속 들고 있었다면', R.cmp.hold.E, R.cmp.hold.ret, 'var(--carry)']];
+  const mx = Math.max(R.S, ...L.map(x => x[1])) * 1.04, g = h('div', 'cmpb');
+  for (const [lb, E, r, col] of L) { const tr = h('div', 'tr'), bar = h('div', 'bar'); bar.style.width = Math.max(0.5, E / mx * 100) + '%'; bar.style.background = col; const s0 = h('div', 's0'); s0.style.left = R.S / mx * 100 + '%'; tr.append(bar, s0);
+    g.append(h('div', 'cr', h('div', 'lb', lb), tr, h('div', 'vv', man(E), h('small', '', pct(r, 1))))); }
+  box.append(g, h('div', 'how', `점선은 처음 넣은 돈(${man(R.S)})입니다. 가장 크게 줄었을 때는 ${ymd(DAYS[R.mddAt])}의 ${pct(R.mdd, 1)}` + (R.worst ? `, 가장 크게 잃은 하루는 ${ymd(DAYS[R.worst.i])}의 ${sman(R.worst.pl)}` : '') + '입니다. 과거 자료에 넣어 본 계산이라 앞으로도 그렇다는 보장은 없습니다.'));
+}
+// ── 그림자 매매(주문 없음, §4-47): 실제 장중 기록(live)과 받아 둔 틱으로 흘려 본 연습(replay) ──
+const SHD = window.SHADOW || null;
+const SHN = { '233740': 'KODEX 코스닥150레버리지', '229200': 'KODEX 코스닥150', '122630': 'KODEX 레버리지', '233160': 'TIGER 코스닥150 레버리지' };
+const shName = c => SHN[c] || (BY[c] ? BY[c].n : c);
+function tlItem(t, cls, mark, title, sub) { return h('div', 'it', h('div', 'tm', t || ''), h('div', 'ic ' + cls, mark), h('div', 'tx', h('b', '', title), sub ? h('span', '', sub) : null)); }
+const shTag = (cls, txt) => h('span', 'tag ' + cls, txt);
+function drawShadow() {
+  if (!SHD) { $('sh-dh').textContent = '그림자 매매 기록이 없습니다'; $('sh-tl').textContent = ''; return; }
+  $('sh-made').textContent = `기록 ${SHD.made} 기준`;
+  const lives = SHD.live.slice().sort((a, b) => (a.day < b.day ? 1 : -1)), Lx = lives[0];
+  // 가장 최근 실제 날
+  const tl = $('sh-tl'); tl.textContent = ''; kpis($('sh-dk'), []); $('sh-dnote').textContent = '';
+  if (!Lx) { $('sh-dh').textContent = '아직 실제로 돈 날이 없습니다'; $('sh-dst').textContent = ''; }
+  else { const L = Lx, today = LIVE && DAYS[N - 1] === L.day;
+    $('sh-dh').textContent = `${kday(L.day)}${today ? ' · 오늘' : ''}`;
+    $('sh-dst').textContent = L.done ? '끝남' : `기록 중 · 마지막 ${L.last || '-'}`;
+    tl.append(tlItem(L.started || '08:35', 'ok', '✓', '자동으로 켜짐', '1초 판정 모델을 미리 배워 둠'));
+    if (L.drops && (!L.conn || L.first_try < L.conn)) tl.append(tlItem(L.first_try, 'bad', '!', '인터넷에 붙지 못함', `${L.conn ? L.conn + '까지' : ''} ${L.drops}번 다시 시도 · 맥이 잠들었거나 인터넷이 끊겨 있었습니다`));
+    if (L.conn) tl.append(tlItem(L.conn, 'ok', '✓', '키움 실시간 시세 연결', '체결 · 호가 · 지수를 받기 시작' + (L.idx.ks ? ` · 지수 시가 코스피 ${L.idx.ks} · 코스닥 ${L.idx.kq}` : '')));
+    const ops = Object.entries(L.opens);
+    if (ops.length && !L.late) tl.append(tlItem(ops[0][1].t, 'ok', '✓', '9시 시가 받음', ops.map(([c, o]) => `${shName(c)} ${won(o.price)}`).join(' · ')));
+    else if (L.late) tl.append(tlItem(L.late, 'bad', '!', '9시 시가를 놓침', `${L.late}에야 연결되어 9시 시가 단일가를 받지 못했습니다` + (ops.length ? ` · 체결 기록의 시가 칸으로 채움(${ops.map(([c, o]) => `${shName(c)} ${won(o.price)}`).join(' · ')})` : '')));
+    const failed = !L.dec || !L.dec.reason || /받지 못해|체결이 하나도/.test(L.dec.reason);
+    if (!failed) tl.append(tlItem(L.dec.t, 'ok', '✓', `판정: ${L.dec.go ? '산다' : '쉰다'}`, L.dec.reason + (L.dec.latency_s != null ? ` · 시가 뒤 ${L.dec.latency_s}초` : '')));
+    else tl.append(tlItem(L.dec && L.dec.t || '', L.done || L.late ? 'bad' : 'wait', L.done || L.late ? '!' : '…', L.done || L.late ? '판정 못 함 → 쉼' : '판정 기다리는 중', L.late ? '시가를 몰라 판정하지 않았습니다' : (L.dec && L.dec.reason) || ''));
+    if (L.dec2) tl.append(tlItem('장 뒤', 'ok', 'i', `같은 시가로 장 뒤에 계산하면: ${L.dec2.go ? '산다' : '쉰다'}`, L.dec2.reason || ''));
+    for (const o of L.orders) tl.append(tlItem(o.t, o.allowed ? 'ok' : 'bad', o.allowed ? '✓' : '!', `가상 ${o.side} ${shName(o.code)}${o.allowed ? ` ${nf.format(o.qty)}주 × ${won(o.price_assumed)}` : ' 막힘'}`, o.allowed ? '주문은 내지 않고 적기만 함' : (o.blocked_by || []).join(' · ')));
+    const rows = L.rows || [], sold = rows.filter(r => r.sell);
+    if (sold.length) for (const r of sold) tl.append(tlItem(r.sell_t, 'ok', '✓', `가상 매도 ${shName(r.code)} ${won(r.sell)}`, `그림자 손익 ${pct(r.shadow_ret, 2)} · ${swon(r.pnl_krw)}`));
+    else if (L.orders.some(o => o.allowed)) tl.append(tlItem('15:30', 'wait', '…', '장 끝 종가 단일가에 판다고 적을 예정', ''));
+    if (!L.done) tl.append(tlItem('15:40', 'wait', '…', '기록을 마치고 장 뒤에 시뮬레이션과 맞대기', `지금도 기록 중 · 마지막 기록 ${L.last || '-'}`));
+    else tl.append(tlItem('15:40', 'ok', '✓', '기록 끝', L.rows2 ? '장 뒤 맞대기까지 마침' : '장 뒤 ./daily.sh가 시뮬레이션과 맞댑니다'));
+    // 그날의 숫자
+    const R2 = (L.rows2 && L.rows2.length ? L.rows2 : rows), K2 = [];
+    for (const r of R2.filter(r => SHD.targets.some(t => t[0] === r.code))) {
+      if (r.shadow_ret != null) K2.push([`${shName(r.code)} · 그림자`, pct(r.shadow_ret, 2), `시뮬레이션 ${r.sim_ret != null ? pct(r.sim_ret, 2) : '—'}`, up(r.shadow_ret)]);
+      else if (r.day_ret != null) K2.push([`${shName(r.code)} · 시가에 샀다면`, pct(r.day_ret, 2), r.ret_0901 != null ? `9시 1분에 샀다면 ${pct(r.ret_0901, 2)}` : '', up(r.day_ret)]); }
+    if (!K2.length && today) for (const [c] of SHD.targets) { const lv = BY[c] && liveOf(c); if (lv) K2.push([`${shName(c)} · 시가 대비 지금`, pct(lv.mv, 2), `${LIVE.t} 기준(네이버) · 끝난 값이 아님`, up(lv.mv)]); }
+    kpis($('sh-dk'), K2);
+    $('sh-dnote').textContent = !L.done ? '장이 끝나면(15:40) 그날의 그림자 손익과 시뮬레이션 손익이 여기에 나옵니다.' : (L.late ? '시가를 놓친 날이라 그림자 손익은 없고, 시가 · 9시 1분에 샀다면의 값만 남겼습니다.' : ''); }
+  // 기준(실제 날만)
+  const dn = lives.filter(L => L.done), nT = 20, P = $('sh-prog'); P.textContent = '';
+  const pb = h('div', 'pbar'), pi = h('i'); pi.style.width = Math.min(100, dn.length / nT * 100) + '%'; pb.append(pi);
+  P.append(h('div', 'say', h('b', '', `${dn.length} / ${nT}거래일`), ' 쌓음'), pb);
+  const tRows = L => (L.rows || []).filter(r => SHD.targets.some(t => t[0] === r.code));
+  const full = dn.filter(L => !L.late && !L.no_close && tRows(L).every(r => r.open_tick && r.close_tick)).length;
+  const lat = dn.map(L => L.dec && L.dec.latency_s).filter(v => v != null).sort((a, b) => a - b);
+  const buyL = dn.flatMap(L => tRows(L).filter(r => r.shadow_ret != null && r.sim_ret != null));
+  const buyR = SHD.replay.flatMap(D => D.rows.filter(r => r.code === '233740' && r.shadow_ret != null && r.sim_ret != null));
+  const avg = a => (a.length ? d3.mean(a) : null), slipL = avg(buyL.map(r => r.real_slip_pct - r.sim_slip_pct)), slipR = avg(buyR.map(r => r.real_slip_pct - r.sim_slip_pct)), difL = avg(buyL.map(r => r.diff_ret_pp)), difR = avg(buyR.map(r => r.diff_ret_pp));
+  const G = $('sh-gate'); G.textContent = '';
+  const gr = (txt, st2, sub) => G.append(h('div', 'gr', h('span', '', txt), st2, sub ? h('span', 'sub', sub) : null));
+  const bad = dn.length - full;
+  gr('시가 · 종가 단일가를 다 받은 날 19일 이상', bad > 1 ? shTag('bad', '미달') : dn.length >= nT ? shTag('ok', '통과') : shTag('', '쌓는 중'), `${full} / ${dn.length}일 받음` + (bad ? ` · 놓친 날 ${bad}일(20일 중 1일까지 됨)` : ''));
+  gr('판정이 시가 뒤 가운데 10초 · 가장 늦어도 30초 안', !lat.length ? shTag('', '아직 없음') : (d3.median(lat) <= 10 && lat[lat.length - 1] <= 30 ? shTag('ok', '지금까지 통과') : shTag('bad', '미달')), lat.length ? `가운데 ${d3.median(lat)}초 · 가장 늦은 날 ${lat[lat.length - 1]}초` : '시가를 받은 날이 아직 없습니다');
+  gr('산 날 5일 이상에서 사는 값이 가정보다 0.15%p 넘게 비싸지 않음', buyL.length < 5 ? shTag('', `산 날 ${buyL.length}일`) : slipL <= 0.15 ? shTag('ok', '통과') : shTag('bad', '미달'), (slipL != null ? `실제 ${pct(slipL, 2).replace('%', '%p')} · ` : '') + (slipR != null ? `연습(코스닥150레버리지 ${buyR.length}일) ${pct(slipR, 2).replace('%', '%p')}: 판정 2초 뒤 매도호가가 가정보다 쌌음` : ''));
+  gr('하루 손익 차이(그림자 − 시뮬레이션) 평균 ±0.2%p 안', buyL.length < 5 ? shTag('', `산 날 ${buyL.length}일`) : Math.abs(difL) <= 0.2 ? shTag('ok', '통과') : shTag('bad', '미달'), (difL != null ? `실제 ${pct(difL, 2).replace('%', '%p')} · ` : '') + (difR != null ? `연습 ${pct(difR, 2).replace('%', '%p')}(그림자가 더 좋게 나와 기준 밖)` : ''));
+  gr('실시간 체결이 틱 차트의 99.9% 이상', shTag('', '아직 안 잼'), '실시간으로 받은 체결 수를 장 뒤 틱 차트와 견주는 계산은 아직 만들지 않았습니다');
+  // 날마다(종목 하나)
+  const all = [...lives.map(L => ({ L, rows: (L.rows2 && L.rows2.length ? L.rows2 : L.rows || []), live: 1 })), ...SHD.replay.slice().reverse().map(D => ({ L: D, rows: D.rows, live: 0 }))];
+  const codes = [...new Set(all.flatMap(x => x.rows.map(r => r.code)))]; if (!st.shc || !codes.includes(st.shc)) st.shc = codes.includes('233740') ? '233740' : codes[0];
+  seg('sh-code', codes.map(c => [c, shName(c)]), () => st.shc, v => { st.shc = v; writeHash(); drawShadow(); });
+  const my = all.map(x => ({ ...x, r: x.rows.find(r => r.code === st.shc) })).filter(x => x.r), bought = my.filter(x => x.r.shadow_ret != null && x.r.sim_ret != null);
+  const sS = sum(bought.map(x => x.r.shadow_ret)), sM = sum(bought.map(x => x.r.sim_ret)), nL = my.filter(x => x.live).length, nR = my.length - nL;
+  $('sh-sum').textContent = bought.length ? `${shName(st.shc)}: 기록된 ${my.length}일(실제 ${nL} · 연습 ${nR}) 가운데 산 날 ${bought.length}일. 산 날의 합은 그림자 ${pct(sS, 2)} · 시뮬레이션 ${pct(sM, 2)}로, 하루 평균 ${pct((sS - sM) / bought.length, 2).replace('%', '%p')} 차이입니다.` : `${shName(st.shc)}: 기록된 ${my.length}일 가운데 산 날이 없습니다.`;
+  const PR = $('sh-pair'); PR.textContent = ''; const mx = Math.max(1, ...bought.flatMap(x => [Math.abs(x.r.shadow_ret), Math.abs(x.r.sim_ret)]));
+  for (const x of bought.slice().reverse()) { const trk = h('div', 'trk');
+    for (const [cls, v] of [['s', x.r.shadow_ret], ['m', x.r.sim_ret]]) { const b = h('div', 'b ' + cls), w = Math.abs(v) / mx * 50; b.style.width = Math.max(0.4, w) + '%'; b.style.left = (v >= 0 ? 50 : 50 - w) + '%'; b.style.borderRadius = v >= 0 ? '0 3px 3px 0' : '3px 0 0 3px'; trk.append(b); }
+    PR.append(h('div', 'pr', h('span', '', md(x.L.day) + (x.live ? ' 실제' : '')), trk, h('span', 'vv', `그림자 ${pct(x.r.shadow_ret, 2)} · 시뮬 ${pct(x.r.sim_ret, 2)}`))); }
+  $('sh-tsub').textContent = '쉰 날의 \'시가에 샀다면\'은 그날 판정을 따르지 않았을 때의 값입니다(참고). 위가 최근입니다.';
+  const T = $('sh-table'); heads(T, ['날짜', '구분', '판정', '판정 시각', '산 값 · 시가 대비', '판 값', '그림자 손익', '시뮬레이션', '차이', '시가에 샀다면'], [0, 1, 2]);
+  for (const x of my) { const r = x.r, d = x.L.dec2 && !(x.L.dec && x.L.dec.reason) ? x.L.dec2 : x.L.dec, row = T.insertRow(); if (!r.go) row.className = 'rest';
+    cell(row, ymd(x.L.day), 'txt'); cell(row, x.live ? '실제' : '연습', 'txt'); cell(row, d ? (d.go ? '산다' : '쉰다') + (x.L.dec2 && d === x.L.dec2 ? '(장 뒤 계산)' : '') : '—', 'txt' + (d && d.go ? ' strong' : ''));
+    cell(row, d && d.t ? d.t : '—'); cell(row, r.buy ? `${won(r.buy)} · ${pct(r.real_slip_pct, 2)}` : (r.go && x.live ? '못 삼' : '—')); cell(row, r.sell ? won(r.sell) : '—');
+    cell(row, r.shadow_ret != null ? pct(r.shadow_ret, 2) : '—', r.shadow_ret != null ? 'strong ' + up(r.shadow_ret) : 'mu'); cell(row, r.sim_ret != null ? pct(r.sim_ret, 2) : '—', r.sim_ret != null ? up(r.sim_ret) : 'mu');
+    cell(row, r.diff_ret_pp != null ? pct(r.diff_ret_pp, 2).replace('%', '%p') : '—'); cell(row, r.day_ret != null ? pct(r.day_ret, 2) : '—', 'mu'); }
 }
 // ── 종목(카드 · 목록) ──
 const LSORT = [['fit', '과거에 잘 맞은 순'], ['ret', '이 기간 수익률 큰 순'], ['mdd', '덜 줄어든 순'], ['today', '오늘 많이 오른 순'], ['amt', '거래가 많은 순'], ['name', '이름 순']];
@@ -1461,11 +1644,11 @@ $('sp-all').addEventListener('click', async () => { $('sp-all').disabled = true;
 $('sp-dclose').addEventListener('click', () => { st.sp.date = null; writeHash(); $('sp-daycard').hidden = true; drawSapal(); });
 // ── 그리기 ──
 function drawView() { ({ dash: drawDash, list: drawList, etf: drawEtf })[st.view](); }
-function render() { writeHash(); const sp = st.mode === 'sapal';
-  seg('mode', [['etf', 'ETF 매매 대시보드'], ['sapal', '사팔사팔']], () => st.mode, v => { if (st.mode !== v) { st.mode = v; save(); render(); scrollTo({ top: 0 }); } });
-  $('acct').hidden = sp; $('row2').hidden = sp; $('layout').classList.toggle('one', sp); $('v-sapal').hidden = !sp;
-  for (const v of ['dash', 'list', 'etf']) $('v-' + v).hidden = sp || st.view !== v; $('drawer').hidden = sp || !st.drawer;
-  if (sp) { drawSapal(); return; } drawTop(); drawView(); drawSide(); }
+function render() { writeHash(); const sp = st.mode === 'sapal', sh = st.mode === 'shadow', other = sp || sh;
+  seg('mode', [['etf', 'ETF 매매 대시보드'], ['sapal', '사팔사팔'], ['shadow', '그림자 매매']], () => st.mode, v => { if (st.mode !== v) { st.mode = v; save(); render(); scrollTo({ top: 0 }); } });
+  $('acct').hidden = other; $('row2').hidden = other; $('layout').classList.toggle('one', other); $('v-sapal').hidden = !sp; $('v-shadow').hidden = !sh;
+  for (const v of ['dash', 'list', 'etf']) $('v-' + v).hidden = other || st.view !== v; $('drawer').hidden = other || !st.drawer;
+  if (sp) { drawSapal(); return; } if (sh) { drawShadow(); return; } drawTop(); drawView(); drawSide(); }
 $('asof').textContent = '자료 ' + (LIVE ? `${iso(DAYS[LV])} ${liveTag()}` : `${iso(DAYS[END - 1])}까지`) + ` · ETF ${nf.format(LIST.length)}개`;
 $('dclose').addEventListener('click', () => { st.drawer = false; drawTop(); });
 $('c-a').addEventListener('change', e => { const d = e.target.value.replace(/-/g, ''); if (!d) return; st.ca = DAYS.slice(0, END).find(q => q >= d) || DAYS[END - 1]; changed(); });
