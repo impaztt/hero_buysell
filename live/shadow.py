@@ -126,10 +126,10 @@ def naver_index_open(day, name):
 
 
 class Tick:
-    __slots__ = ("code", "t", "price", "qty", "ask", "bid", "sess")
+    __slots__ = ("code", "t", "price", "qty", "ask", "bid", "sess", "op")
 
-    def __init__(self, code, t, price, qty, ask=None, bid=None, sess=None):
-        self.code, self.t, self.price, self.qty, self.ask, self.bid, self.sess = code, t, price, qty, ask, bid, sess
+    def __init__(self, code, t, price, qty, ask=None, bid=None, sess=None, op=None):
+        self.code, self.t, self.price, self.qty, self.ask, self.bid, self.sess, self.op = code, t, price, qty, ask, bid, sess, op
 
 
 def _num(v):
@@ -161,10 +161,10 @@ def parse_real(msg, want):
     for e in msg.get("data") or []:
         v, ty, item = e.get("values") or {}, e.get("type"), e.get("item")
         if ty == "0B" and v.get("20") and item in want and _num(v.get("10")) is not None:
-            out.append(Tick(item, sec(v["20"]), _num(v.get("10")), int(_num(v.get("15")) or 0), _num(v.get("27")), _num(v.get("28")), v.get("290")))
+            out.append(Tick(item, sec(v["20"]), _num(v.get("10")), int(_num(v.get("15")) or 0), _num(v.get("27")), _num(v.get("28")), v.get("290"), _num(v.get("16"))))
         elif ty == "0J" and item in INDEX and v.get("20"):
             out.append(("index", INDEX[item], sec(v["20"]), _num(v.get("10")), _num(v.get("16"))))
-        elif ty in ("0s", "1h"):
+        elif ty == "0s" or (ty == "1h" and str(v.get("9001") or item or "").split("_")[0] in want):   # VI는 우리 종목만(서버가 다른 종목 것도 보낸다)
             out.append(("event", ty, v))
     return out
 
@@ -474,7 +474,7 @@ class ShadowDay:
             self.first_t = t
             self.off = 3600 if t >= sec("095500") else 0
             if t > sec("090500") + self.off:
-                self.log.w(t, "late_start", msg="첫 체결이 %s — 장 시작 단일가를 받지 못했다. 시가를 모르면 판정하지 않는다(쉰다)." % hms(t))
+                self.log.w(t, "late_start", msg="첫 체결이 %s — 장 시작 단일가를 받지 못했다. 체결 기록의 시가 칸(16)으로 판정만 하고, 시가 뒤 %d분이 지났으면 사지 않는다." % (hms(t), self.g.c["buy_window_min"]))
         if tk.price is None or tk.price <= 0 or tk.qty < 0:
             self.anom.append((t, c, "값 0 이하"))
             self.log.w(t, "anomaly", code=c, msg="값 0 이하", price=tk.price)
@@ -504,6 +504,10 @@ class ShadowDay:
             self.opens[c] = (t, tk.price)
             self.open_wall[c] = now_sec() if self.live else t
             self.log.w(t, "open", code=c, price=tk.price, qty=tk.qty)
+        elif c not in self.opens and tk.op:                        # 늦게 붙은 날: 체결 기록의 시가 칸으로(판정 시각은 붙은 뒤라 사지는 못한다)
+            self.opens[c] = (sec("090000") + self.off, tk.op)
+            self.open_wall[c] = now_sec() if self.live else t
+            self.log.w(t, "open", code=c, price=tk.op, source="0B 시가 칸(늦게 붙음)")
         for k, at in (("0901", sec("090100")), ("0905", sec("090500"))):   # 판정과 상관없이 9:01 · 9:05에 샀다면의 값
             if c in self.tcodes and c not in self.alt[k] and t >= at + self.off:
                 self.alt[k][c] = (t, tk.ask or tk.price, tk.price)
