@@ -160,9 +160,10 @@ def parse_real(msg, want):
         return out
     for e in msg.get("data") or []:
         v, ty, item = e.get("values") or {}, e.get("type"), e.get("item")
-        if ty == "0B" and v.get("20") and item in want and _num(v.get("10")) is not None:
+        t_ok = str(v.get("20") or "").isdigit()          # 장 끝에는 시각 자리에 "장마감"이 온다(2026-12-21 지수 0J)
+        if ty == "0B" and t_ok and item in want and _num(v.get("10")) is not None:
             out.append(Tick(item, sec(v["20"]), _num(v.get("10")), int(_num(v.get("15")) or 0), _num(v.get("27")), _num(v.get("28")), v.get("290"), _num(v.get("16"))))
-        elif ty == "0J" and item in INDEX and v.get("20"):
+        elif ty == "0J" and item in INDEX and t_ok:
             out.append(("index", INDEX[item], sec(v["20"]), _num(v.get("10")), _num(v.get("16"))))
         elif ty == "0s" or (ty == "1h" and str(v.get("9001") or item or "").split("_")[0] in want):   # VI는 우리 종목만(서버가 다른 종목 것도 보낸다)
             out.append(("event", ty, v))
@@ -509,7 +510,7 @@ class ShadowDay:
             self.open_wall[c] = now_sec() if self.live else t
             self.log.w(t, "open", code=c, price=tk.op, source="0B 시가 칸(늦게 붙음)")
         for k, at in (("0901", sec("090100")), ("0905", sec("090500"))):   # 판정과 상관없이 9:01 · 9:05에 샀다면의 값
-            if c in self.tcodes and c not in self.alt[k] and t >= at + self.off:
+            if c in self.tcodes and c not in self.alt[k] and at + self.off <= t <= at + self.off + 60:   # 1분 넘게 늦은 첫 체결은 그 시각의 값이 아니다(늦게 붙은 날)
                 self.alt[k][c] = (t, tk.ask or tk.price, tk.price)
         self._try_decide(now_sec() if self.live else t)
         if self.decision and self.decision["go"] and c in self.tcodes and self.t_dec is not None and t >= self.t_dec:
