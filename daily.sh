@@ -74,6 +74,11 @@ printf '장 끝 들고 가기(3%%)  '; python3 -m sim.sapal_eval sim/sapal_strat
 printf '30분 고점 돌파 타기   '; python3 -m sim.sapal_eval sim/sapal_strats/f4_brk2.py --after 20261218 | tail -1
 printf '다른 지수 보고 거르기 '; python3 -m sim.sapal_eval sim/sapal_strats/f5_xskip.py --params '{"g": 6, "win": 1200}' --after 20261218 | tail -1
 
+step "사팔사팔 최종 후보 지켜보기(§4-52, 2026-12-22 뒤의 새 날만 · 1분봉 · 묶음 하나 = 계좌 1% · 주문 없음)"
+echo '최종 후보(깊은 과매도에서만 사서 한꺼번에 팖)'; python3 -m sim.sapal_min sim/sapal_strats/k_final.py --from 20261222 | tail -3 | cut -c1-200      # 잠근 기간(~ 12-21)을 본 뒤 고치지 않았다. 규칙을 고치면 이 날짜를 그날로 옮긴다
+echo '처음 규칙(같은 날 · 비교)'; python3 -m sim.sapal_min sim/sapal_strats/m_base.py --from 20261222 | tail -3 | cut -c1-200
+echo "사는 날 / 쉬는 날로 나눠(§4-63, 날마다)"; python3 -m sim.sapal_buyday --new 20261222 | cut -c1-200
+
 step "새 자리 지켜보기(§4-54, 2026-12-22 뒤의 새 날만 · 주문 없음)"
 python3 -m sim.newseat | tail -14
 python3 -m live.alerts            # 멈춤 규칙 알림(가상 장부의 고점 대비 · 낮 거래 누적 검사). 알리기만 한다(§4-59)

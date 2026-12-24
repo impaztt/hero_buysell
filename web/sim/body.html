@@ -20,9 +20,23 @@
           <button type="button" id="a-pen" aria-pressed="false">퇴직연금</button>
         </div>
       </div>
-      <label>종목(이름이나 번호를 치고 고르세요)<input type="text" id="etf" list="etf-list" autocomplete="off" spellcheck="false" placeholder="예: 코스닥150, 반도체, 233740"></label>
-      <datalist id="etf-list"></datalist>
-      <div class="quick" id="etf-quick" aria-label="자주 보는 종목"></div>
+      <div class="pick">
+        <p class="now" id="etf-now"></p>
+        <div class="pick-in">
+          <input type="search" id="etf" aria-label="종목 찾기" aria-controls="etf-panel" autocomplete="off" spellcheck="false" placeholder="이름이나 번호로 찾기 (예: 반도체, 2차전지, 233740)">
+          <button type="button" class="more" id="etf-all" aria-expanded="false" aria-controls="etf-panel"></button>
+        </div>
+        <div class="quick" id="etf-quick" aria-label="자주 보는 종목"></div>
+        <div class="panel" id="etf-panel" hidden>
+          <div class="quick" id="etf-tabs" role="group" aria-label="구분"></div>
+          <div class="row">
+            <label class="inl">순서<select id="etf-sort"><option value="a">거래 많은 순</option><option value="r">추천 방식 수익률 높은 순</option><option value="n">이름 순</option></select></label>
+            <span class="mu" id="etf-n" role="status"></span>
+          </div>
+          <div class="plist" id="etf-rows" role="listbox" aria-label="종목 목록"></div>
+          <p class="mu" id="etf-foot"></p>
+        </div>
+      </div>
     </div>
     <label id="meth-lab">방식<select id="meth"></select></label>
     <div class="form">
@@ -84,7 +98,7 @@
       <li><b>밤 들기 비교</b>: 코스닥 지수가 크게 빠진 날 장 끝에 사서 다음 날 시가에 파는 몫을 얼마나 넣을지 견줍니다. 새 신호가 아니라 돈의 크기입니다. 밤에는 손절할 수 없어서, 하룻밤에 KODEX 코스닥150레버리지가 −13%면 75%를 넣은 일반 계좌는 약 −10%입니다. 2025-07 뒤의 밤은 14번뿐이고 좋았던 세 번이 이익의 거의 전부입니다. 퇴직연금 계좌에서 장 끝에 사고 다음 날 시가에 파는 주문이 되는지는 키움에 확인해야 합니다.</li>
       <li>전에 여기 있던 '미국이 많이 빠진 밤'과 '2차전지가 강한 오후'는 뺐습니다. 처음 보는 자료에서 앞의 것은 우연과 구별되지 않았고, 뒤의 것은 2024년에 이익이 없었습니다.</li>
       <li>지수 대용 19년: ETF가 없던 때까지 보려고 코스닥 종합지수의 2배 · 1배로 만든 대용 ETF로 같은 규칙을 돌렸습니다. 레버리지 ETF의 보수 · 괴리는 빼지 않았습니다.</li>
-      <li>사팔사팔: 팀이 찾은 최종 후보(깊이 빠진 과매도에서 사고 바구니로 한꺼번에 팖)는 <b>살아남은 규칙이 아니라 새 날로 지켜볼 후보</b>입니다. 1분봉 시험대 결과이고, 2026-06까지는 찾은 기간, 7 ~ 9월은 검증 기간, 10 ~ 12월만 처음 대 본 기간입니다. 묶음 크기를 키우면 수익도 손실도 함께 커집니다.</li>
+      <li>사팔사팔: 팀이 찾은 최종 후보(깊이 빠진 과매도에서 사고 바구니로 한꺼번에 팖)는 <b>살아남은 규칙이 아니라 새 날로 지켜볼 후보</b>입니다. 1분봉 시험대 결과이고, 2026-06까지는 찾은 기간, 7 ~ 9월은 검증 기간, 10 ~ 12월만 처음 대 본 기간입니다. 묶음 크기를 키우면 수익도 손실도 함께 커집니다. '하루 +0.5% 벌면 그만' · '하루 −0.5% 잃으면 그만'을 얹은 것도 고를 수 있습니다(그날 손익이 거기에 닿으면 전부 팔고 그날은 끝). 벌면 그만은 잃는 날을 건드리지 못해 가장 나쁜 날이 그대로이고, 잃으면 그만은 가장 나쁜 날을 줄이지만 플러스로 바꾸지는 못했습니다. '사는 날에만'은 날 고르기 규칙이 산다고 한 날에만 사팔사팔을 한 것입니다(쉬는 날은 0). 쉬는 날의 큰 손실은 피하지만 같은 날을 그냥 들고 있는 쪽이 훨씬 낫습니다.</li>
       <li>세금: 일반 계좌의 해외 · 채권 · 원자재 · 기타형 ETF는 이익 난 매매마다 15.4%를 <b>이미 뺀</b> 값입니다(손실과 상계하지 않음). 국내 주식형과 퇴직연금은 세금이 없습니다. 국내 레버리지 ETF의 세금은 <b>넣지 않았습니다</b>. 이 세금은 15.4% × (매매차익과 과표기준가가 오른 만큼 가운데 작은 쪽)이라 같은 날 사고팔면 0이고, KODEX 코스닥150레버리지를 이 식으로 계산하면 밤에 든 몫까지 5년에 몇천 원 아래입니다(1,000만 원 시작). 다만 키움 화면에서 한 건의 과세표준을 확인하는 일이 남았습니다. 식이 틀려 낮의 이익마다 15.4%를 물린다면 일반 계좌 추천의 5년 수익은 +338% → +209%로 줄어듭니다.</li>
       <li>시작 날짜가 밤에 산 다음 날이면, 전날 저녁에 산 것으로 보고 그 밤의 손익이 첫날에 들어갑니다.</li>
     </ul>

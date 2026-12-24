@@ -26,12 +26,64 @@
   let mode = load('mode') === 'fix' ? 'fix' : 'comp', kind = load('kind') || 'etf', acct = load('acct') === 'pen' ? 'pen' : 'gen', meth = load('meth') || '', code = load('code') || '233740';
   let S = null, shown = 60, token = 0;
 
-  function etfLabel(s) { return s.n + ' · ' + s.c; }
+  /* 종목 고르기. 고를 수 있는 종목은 계좌마다 수백 개다(자주 보는 종목 단추는 지름길일 뿐) → 찾기 칸에 치면 바로 목록이 뜨고, '전체 N개에서 고르기'로 구분 · 순서별로 훑는다 */
+  const norm = t => t.toLowerCase().replace(/\s+/g, '');
+  ETF.stocks.forEach(s => { s.q = norm(s.n + s.c); });
+  const pool = () => ETF.stocks.filter(s => acct === 'gen' || s.p);
+  const matchStocks = (list, txt) => { const w = txt.toLowerCase().split(/\s+/).filter(Boolean); return w.length ? list.filter(s => w.every(x => s.q.includes(x))) : list; };      // 낱말이 모두 든 종목(띄어쓰기 · 대소문자 무시)
+  const nf = n => n.toLocaleString('ko-KR');
+  let pq = '', ptab = 0, psort = ['a', 'r', 'n'].includes(load('psort')) ? load('psort') : 'a', popen = false, pact = -1, plist = [];
   function fillList() {
-    const dl = $('etf-list'); dl.replaceChildren();
-    ETF.stocks.filter(s => acct === 'gen' || s.p).forEach(s => { const o = document.createElement('option'); o.value = etfLabel(s); dl.appendChild(o); });
     const q = $('etf-quick'); q.replaceChildren();
-    QUICK.filter(c => BYC[c] && (acct === 'gen' || BYC[c].p)).forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = BYC[c].n; b.setAttribute('aria-pressed', String(c === code)); b.addEventListener('click', () => { code = c; $('etf').value = etfLabel(BYC[c]); refresh(); }); q.appendChild(b); });
+    const lab = document.createElement('span'); lab.className = 'mu'; lab.textContent = '자주 보는 종목'; q.appendChild(lab);
+    QUICK.filter(c => BYC[c] && (acct === 'gen' || BYC[c].p)).forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = BYC[c].n; b.dataset.c = c; b.setAttribute('aria-pressed', String(c === code)); b.addEventListener('click', () => choose(c, false)); q.appendChild(b); });
+    $('etf-foot').textContent = '오른쪽 숫자는 ' + iso(ETF.days[0]) + ' ~ ' + iso(ETF.days[ETF.days.length - 1]) + '에 이 계좌의 추천 방식대로 했을 때의 수익률입니다(복리, 비용 포함). 종목마다 맞춘 값이 아니어서, 수익률이 높은 순으로 고르면 과거에 우연히 좋았던 종목을 고르게 됩니다. \'산 날 적음\'은 그동안 산 날이 60일이 안 되는 종목입니다. 인버스와 한 번도 사지 못한 종목(거래가 적거나 늦게 상장)은 목록에 없습니다' + (acct === 'pen' ? '. 퇴직연금으로 살 수 없는 종목(레버리지 등, 이름으로 어림)도 없습니다.' : '.');
+    renderPanel();
+  }
+  function renderPanel() {
+    const P = pool(), hit = matchStocks(P, pq), btn = $('etf-all');
+    btn.textContent = popen ? '목록 접기 ▴' : '전체 ' + nf(P.length) + '개에서 고르기 ▾'; btn.setAttribute('aria-expanded', String(popen));
+    $('etf-panel').hidden = !popen;
+    if (!popen) return;
+    const cnt = {}; hit.forEach(s => { cnt[s.t] = (cnt[s.t] || 0) + 1; });
+    if (ptab && !cnt[ptab]) ptab = 0;
+    const tabs = $('etf-tabs'); tabs.replaceChildren();
+    [[0, '전체', hit.length]].concat(Object.keys(TAB).filter(t => cnt[t]).map(t => [+t, TAB[t], cnt[t]])).forEach(([t, n, c]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = n + ' ' + nf(c); b.setAttribute('aria-pressed', String(ptab === t));
+      b.addEventListener('click', () => { ptab = t; pact = -1; renderPanel(); }); tabs.appendChild(b);
+    });
+    const rk = acct === 'gen' ? 'gr' : 'pn', val = s => (s.s && s.s[rk] != null ? s.s[rk] : null);
+    plist = hit.filter(s => !ptab || +s.t === ptab);
+    if (psort === 'r') plist.sort((a, b) => (val(b) == null ? -1e9 : val(b)) - (val(a) == null ? -1e9 : val(a)));
+    else if (psort === 'n') plist.sort((a, b) => a.n.localeCompare(b.n, 'ko'));
+    else plist.sort((a, b) => (b.a || 0) - (a.a || 0));
+    $('etf-sort').value = psort;
+    const rows = $('etf-rows'); rows.replaceChildren(); rows.scrollTop = 0;
+    plist.forEach((s, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'prow' + (i === pact ? ' act' : ''); b.dataset.c = s.c; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(s.c === code));
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = s.n;
+      const v = val(s), rt = document.createElement('span'); rt.className = 'rt num' + (v > 0 ? ' up' : v < 0 ? ' down' : ''); rt.textContent = v == null ? '–' : pct(v, 1);
+      const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = s.c + ' · ' + (TAB[s.t] || '기타') + (s.thin ? ' · 산 날 적음' : '');
+      b.append(nm, rt, sub); b.addEventListener('click', () => choose(s.c, false)); rows.appendChild(b);
+    });
+    if (!plist.length) {
+      const other = acct === 'pen' ? matchStocks(ETF.stocks.filter(s => !s.p), pq) : [];
+      const p = document.createElement('p'); p.className = 'pempty';
+      p.textContent = other.length ? '퇴직연금으로는 살 수 없는 종목입니다(레버리지 등). 일반 계좌로 바꾸면 ' + nf(other.length) + '개가 나옵니다: ' + other.slice(0, 3).map(s => s.n).join(', ') + (other.length > 3 ? ' 등' : '') : '찾는 말에 맞는 종목이 없습니다. 이름의 일부(예: 반도체)나 번호 여섯 자리로 찾아보세요.';
+      rows.appendChild(p);
+    }
+    $('etf-n').textContent = (pq.trim() || ptab ? nf(P.length) + '개 가운데 ' : '') + nf(plist.length) + '개';
+  }
+  function showPick() {      // 지금 고른 종목을 한 줄로, 단추 · 목록의 표시도 같이
+    const s = BYC[code], now = $('etf-now'); now.replaceChildren();
+    if (s) { const l = document.createElement('span'); l.textContent = '지금 고른 종목 '; const b = document.createElement('b'); b.textContent = s.n; const t = document.createElement('span'); t.textContent = ' · ' + s.c + ' · ' + (TAB[s.t] || '기타'); now.append(l, b, t); }
+    $('etf-quick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === code)));
+    $('etf-rows').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.c === code)));
+  }
+  function choose(c, close) {      // 목록에서 누르면 목록은 그대로 둔다(연달아 다른 종목을 보게). Enter로 고르면 접는다
+    code = c;
+    if (close) { popen = false; pq = ''; pact = -1; $('etf').value = ''; renderPanel(); }
+    refresh(true);
   }
   /* 방식마다의 평: [표시, 한두 문장]. 숫자는 기간을 바꿔도 맞는 것만 적는다 */
   const CMT = {
@@ -52,6 +104,10 @@
     idx2: ['비교용', '퇴직연금의 옛 구성입니다. 밤과 CD 이자가 빠져 있어 작게 나옵니다.'],
     k: ['안 됨', '살아남은 규칙이 아닙니다. 묶음을 키우면 이익과 손실이 같이 커질 뿐, 이길 힘이 늘지는 않습니다.'],
     b: ['안 됨', '처음 규칙입니다. 산 묶음의 대부분은 이익으로 끝나지만, 못 팔고 물린 묶음이 그보다 크게 잃어 시험한 종목 모두 손실이었습니다.'],
+    u: ['안 됨', '벌면 그만은 잘 되는 날의 이익만 자릅니다. 크게 잃는 날은 목표에 닿아 본 적이 없는 날이라 그대로 남고, 가장 나쁜 날도 같습니다.'],
+    d: ['안 됨', '잃으면 그만은 가장 나쁜 날을 줄입니다. 그래도 처음 규칙은 여전히 큰 손실이고, 최종 후보는 두면 돌아왔을 날까지 끊어 오히려 나빠집니다.'],
+    s: ['안 됨', "날 고르기 규칙이 '산다'라고 한 날에만 사팔사팔을 한 것입니다. 쉬는 날의 큰 손실은 피하지만 처음 규칙은 사는 날에도 손실이고, 최종 후보는 거래한 날이 적어 우연과 구분되지 않습니다. 같은 날을 그냥 들고 있는 쪽이 훨씬 낫습니다."],
+    w: ['안 됨', '벌면 그만과 잃으면 그만을 같이 넣은 것입니다. 덜 잃을 뿐 플러스가 되지 않았습니다. 멈춘 날의 대부분은 잃어서 멈춘 날입니다.'],
     hold: ['기준', '아무 판단 없이 시작 날 시가에 사서 끝 날 종가까지 둡니다. 크게 오르는 장에서는 이기기 어렵고, 내리는 장은 그대로 맞습니다.'],
   };
   const cmtOf = key => CMT[key] || CMT[key.slice(0, 1)] || ['', ''];
@@ -93,17 +149,6 @@
     return { list: all.filter(x => x.s.k.split('_')[1] === c).map(({ s, i }) => ({ id: String(i), key: s.k, n: s.n.split(' · ').slice(1).join(' · '), d: s.d, r: s.r })), hold: { P: hp(c), n: cur.n.split(' · ')[0], w: 1, cd: false, tax: 0 } };
   }
   const holdName = h => '쭉 들고 있기 · ' + h.n + (h.w < 1 ? ' 70% + ' + (h.cd ? 'CD금리 ETF 30%' : '현금 30%') : '');
-  function findStock(txt) {
-    const t = txt.trim(); if (!t) return null;
-    const m = t.match(/(\d{6}|[0-9A-Z]{6})\s*$/); if (m && BYC[m[1]] && (acct === 'gen' || BYC[m[1]].p)) return m[1];
-    const k = t.replace(/\s+/g, '').toLowerCase();
-    const pool = ETF.stocks.filter(s => acct === 'gen' || s.p);
-    const ex = pool.find(s => s.n.replace(/\s+/g, '').toLowerCase() === k); if (ex) return ex.c;
-    const words = t.toLowerCase().split(/\s+/).filter(Boolean);
-    const hit = pool.filter(s => words.every(w => (s.n + s.c).toLowerCase().replace(/\s+/g, '').includes(w)));
-    hit.sort((a, b) => (b.a || 0) - (a.a || 0));
-    return hit.length ? hit[0].c : null;
-  }
   function setMethods() {
     const sel = $('meth'); sel.replaceChildren();
     let list;
@@ -139,7 +184,7 @@
     const my = ++token;
     panels(); store('kind', kind); store('acct', acct); store('meth', meth); store('code', code); store('mode', mode);
     $('a-gen').setAttribute('aria-pressed', String(acct === 'gen')); $('a-pen').setAttribute('aria-pressed', String(acct === 'pen'));
-    [...$('etf-quick').children].forEach(b => b.setAttribute('aria-pressed', String(BYC[code] && b.textContent === BYC[code].n)));
+    showPick();
     $('msg').textContent = kind === 'etf' ? '자료를 읽는 중…' : '';
     let s;
     try { s = await buildSeries(); } catch (e) { if (my === token) $('msg').textContent = String(e.message || e); return; }
@@ -321,12 +366,19 @@
 
   ['etf', 't4', 'idx', 'sapal'].forEach(k => $('k-' + k).addEventListener('click', () => { if (kind === k) return; kind = k; meth = ''; setMethods(); refresh(); }));
   $('a-gen').addEventListener('click', () => { if (acct === 'gen') return; acct = 'gen'; meth = ''; setMethods(); fillList(); refresh(true); });
-  $('a-pen').addEventListener('click', () => { if (acct === 'pen') return; acct = 'pen'; meth = ''; if (!BYC[code] || !BYC[code].p) code = '229200'; $('etf').value = etfLabel(BYC[code]); setMethods(); fillList(); refresh(true); });
+  $('a-pen').addEventListener('click', () => { if (acct === 'pen') return; acct = 'pen'; meth = ''; if (!BYC[code] || !BYC[code].p) code = '229200'; setMethods(); fillList(); refresh(true); });
   $('meth').addEventListener('change', () => { meth = $('meth').value; refresh(true); });
-  const pick = () => { const c = findStock($('etf').value); if (!c) { $('msg').textContent = '그 이름의 종목을 찾지 못했습니다' + (acct === 'pen' ? '(퇴직연금으로 살 수 있는 종목만 나옵니다)' : '') + ' — 아래는 그대로 ' + (BYC[code] ? BYC[code].n : '') + '입니다'; if (BYC[code]) $('etf').value = etfLabel(BYC[code]); return; } code = c; $('etf').value = etfLabel(BYC[c]); refresh(true); };
-  $('etf').addEventListener('change', pick);
-  $('etf').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); pick(); } });
-  $('etf').addEventListener('focus', () => $('etf').select());
+  const markAct = () => $('etf-rows').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('act', i === pact); if (i === pact) b.scrollIntoView({ block: 'nearest' }); });
+  $('etf').addEventListener('input', () => { pq = $('etf').value; pact = -1; popen = true; renderPanel(); });      // 치는 대로 목록이 줄어든다
+  $('etf').addEventListener('focus', () => { if (!popen) { popen = true; renderPanel(); } });
+  $('etf').addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;      // 한글을 조합하는 중의 Enter는 글자를 끝내는 것이다
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!popen) { popen = true; renderPanel(); return; } if (!plist.length) return; pact = e.key === 'ArrowDown' ? Math.min(plist.length - 1, pact + 1) : Math.max(0, pact - 1); markAct(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const k = norm(pq), s = pact >= 0 ? plist[pact] : k ? (plist.find(x => x.c.toLowerCase() === k || norm(x.n) === k) || plist[0]) : null; if (s) choose(s.c, true); }      // 번호 · 이름이 꼭 맞는 종목, 없으면 목록의 첫 줄
+    else if (e.key === 'Escape' && popen) { popen = false; pact = -1; renderPanel(); }
+  });
+  $('etf-all').addEventListener('click', () => { popen = !popen; pact = -1; if (!popen) { pq = ''; ptab = 0; $('etf').value = ''; } renderPanel(); });
+  $('etf-sort').addEventListener('change', () => { psort = $('etf-sort').value; store('psort', psort); pact = -1; renderPanel(); });
   ['from', 'to'].forEach(id => $(id).addEventListener('change', run));
   $('amt').addEventListener('change', run);
   $('amt').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
@@ -335,7 +387,6 @@
   $('m-fix').addEventListener('click', () => setMode('fix'));
   if (!['etf', 't4', 'idx', 'sapal'].includes(kind)) kind = 'etf';
   if (!BYC[code] || (acct === 'pen' && !BYC[code].p)) code = acct === 'pen' ? '229200' : '233740';
-  $('etf').value = etfLabel(BYC[code]);
   setMethods(); fillList(); overview(); setMode(mode); refresh();
   let tm; window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(run, 150); });
 })();

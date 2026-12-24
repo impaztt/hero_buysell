@@ -5,6 +5,7 @@
 
 화면: web/sim/head.html · body.html · app.js. 자료(collect/data/simpage/, 저장소에 없음):
   series2.json     지수 대용 19년 · 사팔사팔의 날마다 수익률(%)
+  series_sapal.json  사팔사팔(최종 후보 · 처음 규칙 · 하루 멈춤)의 날마다 수익률. web/sim/build_sapal.py가 만든다. 있으면 series2.json의 사팔사팔 대신 쓴다
   etf_index.json   ETF 목록 · 날짜, chunks/eNN.json 종목별 날마다 수익률(web/sim/build_stocks.py가 낸 stocks_raw.json에서)
   밤 들기 비교(§4-55)는 sim/day_strats/t5_final.py를 그 자리에서 돌린다(sim/day_strats/t5_e3_size.py · t4_final.py가 필요)
 """
@@ -50,7 +51,11 @@ def new_items():
 def main():
     rd = lambda p: open(p, encoding="utf-8").read()
     J = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
-    series = json.load(open(os.path.join(SP, "series2.json"), encoding="utf-8")) + new_items()
+    series = json.load(open(os.path.join(SP, "series2.json"), encoding="utf-8"))
+    sp = os.path.join(SP, "series_sapal.json")
+    if os.path.exists(sp):                                   # 사팔사팔은 build_sapal.py가 만든 것으로(하루 멈춤 포함, 1분봉을 받은 날까지)
+        series = [s for s in series if s["kind"] != "sapal"] + json.load(open(sp, encoding="utf-8"))
+    series += new_items()
     last = max(s["d"][-1] for s in series)
     chunks = {str(int(os.path.basename(p)[1:-5])): json.load(open(p, encoding="utf-8")) for p in sorted(glob.glob(os.path.join(SP, "chunks", "e*.json")))}
     html = ('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'

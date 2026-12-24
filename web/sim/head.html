@@ -36,6 +36,24 @@
   .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
   .quick { display: flex; flex-wrap: wrap; gap: 6px; }
   .quick button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .quick > span { align-self: center; }
+  /* 종목 고르기: 지금 고른 종목 → 찾기 칸 + 전체 목록 단추 → 자주 보는 종목 → 목록(구분 · 순서) */
+  .pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .now { font-size: 15px; } .now span { color: var(--mu); font-size: 13px; }
+  .pick-in { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick-in input { flex: 1 1 240px; width: auto; }
+  .pick-in .more { align-self: stretch; white-space: nowrap; }
+  .panel { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  label.inl { flex-direction: row; align-items: center; gap: 6px; } label.inl select { width: auto; }
+  .plist { max-height: 340px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); display: flex; flex-direction: column; }
+  .prow { font: inherit; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); padding: 8px 8px; cursor: pointer; }
+  .prow:hover, .prow.act { background: var(--zone1); }
+  .prow[aria-selected="true"] { background: var(--zone1); box-shadow: inset 3px 0 0 var(--acc); }
+  .prow[aria-selected="true"] .nm { font-weight: 600; }
+  .prow .nm { font-size: 14.5px; word-break: keep-all; overflow-wrap: anywhere; }
+  .prow .sub { grid-column: 1; font-size: 12px; color: var(--mu); }
+  .prow .rt { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 14px; }
+  .pempty { padding: 12px 8px; font-size: 14px; color: var(--mu); max-width: none; }
   .wrap > * { min-width: 0; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
   .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
