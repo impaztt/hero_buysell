@@ -96,7 +96,7 @@ class PreopenErr(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "live_record_20270104.jsonl"), "w", encoding="utf-8") as f:
                 f.write("\n".join(lines) + "\n")
-            with mock.patch.object(PE, "SH", tmp):
+            with mock.patch.object(PE, "SH", tmp), mock.patch.object(SH, "daily_of", lambda c: dict(DAILY)):      # 받아 둔 일봉에 기대지 않는다(새로 받은 폴더에는 없다. 그 앞 거래일을 몰라 9시로 본다)
                 return PE.measure("20270104")
 
     def test_preopen_trades_are_not_the_open(self):

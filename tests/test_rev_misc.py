@@ -22,6 +22,15 @@ PICKED = {"A": {"2026": {"a": 0.58, "g": 99.0, "n": -1}, "2027": {"a": 0.55, "g"
           "C": {"2026": {"a": 0.58, "g": 0.5, "n": 0}, "2027": {"a": 0.55, "g": 0.6, "n": 0}}}
 
 
+def _have_data():
+    """sim.rethink가 읽는 받아 둔 자료(오를 가능성 파일 · 일봉 일곱)가 다 있는가. 새로 받은 폴더(collect/data 없음)에는 없다."""
+    need = [os.path.join(RT.DATA, "pup_233740.json")] + [os.path.join(RT.RC.LONG, c + ".csv") for c in list(RT.SHOW) + ["KOSDAQ"]]
+    return all(os.path.exists(p) for p in need)
+
+
+NEED_DATA = unittest.skipUnless(_have_data(), "받아 둔 자료 없음(collect/data/pup_233740.json · long/) — ./daily.sh를 한 번 돌린 뒤에 돈다")
+
+
 def rethink_output(pin):
     """PIN을 넣고 sim.rethink를 돌린 출력과 그때 쓴 rethink.json. 자료 폴더의 rethink.json은 건드리지 않는다(임시 폴더에 쓴다)."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -41,6 +50,7 @@ class PinShape(unittest.TestCase):
         self.assertEqual(out["B"]["2027"], {"a": 0.58, "g": 0.5, "n": -1})
         self.assertEqual(out["A"]["2027"]["g"], 99.0)                      # A = '크게 오른 시작은 쓰지 않음'(g 99). 지금: 0.5가 되어 A가 B와 같아진다
 
+    @NEED_DATA
     def test_a_pin_that_does_nothing_is_reported(self):
         for pin in ({2027: {"a": 0.58}}, {"2027": {"A": 0.58}}, {"2028": {"a": 0.58}}):      # 해를 숫자로 · 칸 이름을 대문자로 · 고르지 않은 해
             text, J = rethink_output(pin)
@@ -57,6 +67,7 @@ class PinLineInDaily(unittest.TestCase):
         tail = line.split("|", 1)[1].strip()                               # 예: sed -n '1,4p' | cut -c1-200
         return subprocess.run(["bash", "-c", tail], input=text, capture_output=True, text=True).stdout
 
+    @NEED_DATA
     def test_daily_shows_the_pin_line(self):
         text, J = rethink_output({"2027": {"a": 0.58}})
         self.assertEqual(J["params"]["B"]["2027"]["a"], 0.58)              # 못박은 값은 파일에 들어간다
@@ -64,6 +75,7 @@ class PinLineInDaily(unittest.TestCase):
         self.assertIn("못박은 기준", text)                                   # 전체 출력에는 있다
         self.assertIn("못박은 기준", self.shown_by_daily(text))              # 지금: daily.sh가 보이는 앞 4줄에는 없다
 
+    @NEED_DATA
     def test_daily_shows_the_past_year_warning(self):
         text, J = rethink_output({"2026": {"a": 0.55}})               # 이미 지나간 해를 못박음(과거 성적이 바뀐다)
         self.assertIn("!! 이미 지나간 날이 있는 해다", text)
