@@ -57,7 +57,7 @@ def v1_cut():
     ok = True
     for cut in ("20230101", "20240701", "20250101"):
         out = tempfile.mkdtemp()
-        subprocess.run(["uv", "run", "--quiet", "--with", "numpy", "--with", "scikit-learn", "python", "sim/study_dayup.py", out, cut],
+        subprocess.run(["uv", "run", "--quiet", "--with", "numpy==2.5.5", "--with", "scikit-learn==1.10.0", "python", "sim/study_dayup.py", out, cut],
                        cwd=ROOT, env=dict(os.environ, PYTHONPATH="."), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
         part = jload(os.path.join(out, "pup_233740.json"))
         shutil.rmtree(out, ignore_errors=True)
@@ -86,14 +86,18 @@ def v2_th(P, R, days):
 def v2b_plan():
     from sim import rethink as RT
     P, days, gz, day, night, vol5, above = RT.material()
-    full = jload(os.path.join(DATA, "rethink.json"))["params"]["B"]
+    J = jload(os.path.join(DATA, "rethink.json"))
+    eff, full, pins = J["params"]["B"], (J.get("picked") or J["params"])["B"], J.get("pinned") or {}     # 못박은 해는 '고른 값'(picked)을 다시 확인한다
     ok = True
     for y in sorted(full):
         tr = [d for d in days if d < y + "0101"]
         got = RT.plan(P, tr, gz, day, night, above)["B"].get(y)
         same = got is not None and got["a"] == full[y]["a"] and got["g"] == full[y]["g"]
         ok &= same
-        print("   %s: 앞의 자료로만 고른 값 %s · 파일 a %.2f g %s %s" % (y, "a %.2f g %s" % (got["a"], got["g"]) if got else None, full[y]["a"], full[y]["g"], "같음" if same else "다름!"))
+        print("   %s: 앞의 자료로만 고른 값 %s · 파일 a %.2f g %s %s%s" % (y, "a %.2f g %s" % (got["a"], got["g"]) if got else None, full[y]["a"], full[y]["g"], "같음" if same else "다름!",
+                                                       "" if y not in pins else " · 실제로 쓰는 값은 사용자가 못박은 a %.2f g %s" % (eff[y]["a"], eff[y]["g"])))
+        if y in pins and y <= days[-1][:4]:
+            print("      !! %s년은 이미 지나간 날이 있는데 못박혀 있다(과거 성적이 고른 값과 다르다)" % y)
     return ok
 
 
@@ -313,12 +317,14 @@ def v4_data(P):
             if not fn.endswith(".csv"):
                 continue
             with open(os.path.join(DATA, folder, fn), encoding="utf-8") as f:
-                rows = [(r["date"], float(r["o"]), float(r["h"]), float(r["l"]), float(r["c"])) for r in csv.DictReader(f)]
+                rows = [(r["date"],) + tuple(float(r.get(k) or r["c"]) for k in "ohlc") for r in csv.DictReader(f)]      # 환율은 종가만 있다
             ds = [r[0] for r in rows]
             bad["순서"] += ds != sorted(ds)
             bad["겹침"] += len(set(ds)) != len(ds)
             bad["끝나지 않은 오늘 줄"] += bool(today) and today in ds
-            for _, o, h, lo, c in rows:
+            for d, o, h, lo, c in rows:
+                if d < "2004":                                             # 지수의 1990년대 줄 몇 개는 원래 값이 이상하다. 계산은 2004년부터만 쓴다
+                    continue
                 if min(o, h, lo, c) <= 0:
                     bad["0 이하"] += 1
                     break
@@ -340,8 +346,12 @@ def v4_data(P):
         tv, D = L.load_bars_tv(p), daily(c)
         dd = [d for d in tv if d in D and len(tv[d]) >= 300]
         (diff if sum(abs(tv[d][0][1] - D[d][0]) > 0.5 for d in dd) > len(dd) // 2 else same).append(c)
-    print("   1분봉(키움) 첫 값 = 일봉(네이버) 시가: %d종목 같음, %d종목 다름(분배금을 주는 종목: 네이버 일봉은 고친 값, %s). 1분봉은 15:19에 끝나 종가 동시호가가 없다" % (len(same), len(diff), " ".join(diff)))
-    return not any(bad.values()) and worst < 0.5 and dif == 0 and not miss      # 분배금 보정 반올림: 1천 원대 종목의 2019 ~ 2020년에 0.27%까지(TIGER 200 건설)
+    print("   1분봉(키움) 첫 값 = 일봉(네이버) 시가: %d종목 같음, %d종목 다름(분배금을 주는 종목: 네이버 일봉은 고친 값, %s)" % (len(same), len(diff), " ".join(diff)))
+    from sim import datacheck as DC                 # 마지막 날 · 같은 것끼리 · VIX · 지난 값이 바뀌었는가(팀 8). 지문 파일은 고치지 않는다
+    ok2, lines = DC.run(DATA, save=False)
+    for s in lines:
+        print("   " + s)
+    return not any(bad.values()) and worst < 0.5 and dif == 0 and not miss and ok2      # 분배금 보정 반올림: 1천 원대 종목의 2019 ~ 2020년에 0.27%까지(TIGER 200 건설)
 
 
 # ── V5 ──
@@ -434,14 +444,18 @@ def v9_struct(P, R, days):
         th = RC.pick(days, pup, R, B)
         s = [d for d in days if d[:4] in th and pup[d] >= th[d[:4]]]
         print("      %-22s 기준 %s | %s" % (nm, " ".join("%s:%.2f" % (y[2:], v) for y, v in th.items() if "2022" <= y <= "2026"), " ".join("%s %+.0f%%" % (c, comp(s, R, c)) for c in SH)))
-    return set(sel) == set(cur)
+    dy = sorted({d[:4] for d in set(sel) ^ set(cur)})
+    print("   사는 날이 지금 규칙과 다른 해: %s" % (" ".join(dy) or "없음"))
+    return not [y for y in dy if y >= "2022"]                              # 성적으로 말하는 기간은 2022년부터다
 
 
 def main():
     ap = argparse.ArgumentParser(description="백테스트가 그날 뒤의 자료를 쓰지 않는지, 계산이 맞는지 검증한다")
     ap.add_argument("--cut", action="store_true", help="V1: 자료를 끊고 오를 가능성을 다시 계산(약 1분 30초)")
     ap.add_argument("--web", action="store_true", help="V3: 웹페이지 계산을 따로 짠 계산과 맞댐(헤드리스 크롬)")
+    ap.add_argument("--only", default="", help="이것만: V1,V2,V2b,V3,V3s,V4,V5,V6,V9 (쉼표로. 나눠서 동시에 돌릴 때. V1은 --cut, V3 · V3s는 --web 없이도 된다)")
     a = ap.parse_args()
+    only = {x for x in a.only.split(",") if x}
     P = jload(os.path.join(DATA, "pup_233740.json"))
     TH = {k: float(v) for k, v in jload(os.path.join(DATA, "recal.json"))["th"].items()}
     R = RC.day_returns(RC.SHOW, real=True)
@@ -454,7 +468,7 @@ def main():
              ("V5 '잘 맞음' 등급이 뒤에도 통하는가", v5_grade, True), ("V6 늦게 사는 비용의 크기", lambda: v6_slip(P, days), True),
              ("V9 틀까지 해마다 고르면", lambda: v9_struct(P, R, days), True)]
     for name, fn, on in steps:
-        if not on:
+        if name.split()[0] not in only if only else not on:
             continue
         print("\n" + name)
         res[name] = fn()

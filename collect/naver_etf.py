@@ -38,6 +38,9 @@ def etf_list():
             for x in d["result"]["etfItemList"] if "인버스" not in x["itemname"]]
 
 
+MUST = {"233740", "229200", "122630", "069500", "357870"}      # 판단 종목 · 추천 구성 · CD금리
+
+
 def unfinished_day(now=None):
     """장이 끝나기 전(한국 시각 15:40 전)이면 오늘 날짜(YYYYMMDD). 그날의 일봉은 아직 끝나지 않은 값이라 저장하지 않는다(§4-27, §4-34)."""
     now = now or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
@@ -65,13 +68,22 @@ def main():
 
     def one(x):
         rows = daily(x["code"], start, skip)
-        with open(os.path.join(OUT, x["code"] + ".csv"), "w", newline="", encoding="utf-8") as f:
+        p = os.path.join(OUT, x["code"] + ".csv")
+        old = 0
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                old = sum(1 for _ in f) - 1
+        if old > 0 and len(rows) < old - 3:            # 빈 응답 · 받다가 끊긴 응답으로 받아 둔 일봉을 덮어쓰지 않는다(시작 날이 같으므로 줄은 늘기만 한다)
+            raise RuntimeError("응답 %d줄 < 받아 둔 %d줄 — 덮어쓰지 않음" % (len(rows), old))
+        with open(p + ".tmp", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["date", "o", "h", "l", "c", "v"])
             w.writerows(rows)
+        os.replace(p + ".tmp", p)
         return len(rows)
 
     done = fail = 0
+    lost = []
     with concurrent.futures.ThreadPoolExecutor(6) as ex:
         futs = {ex.submit(one, x): x for x in todo}
         for f in concurrent.futures.as_completed(futs):
@@ -80,10 +92,13 @@ def main():
                 done += 1
             except Exception as e:
                 fail += 1
+                lost.append(futs[f]["code"])
                 print("  못 받음:", futs[f]["code"], futs[f]["name"], e)
             if (done + fail) % 200 == 0:
                 print("  %d / %d" % (done + fail, len(todo)), flush=True)
-    print("받음 %d, 못 받음 %d → %s" % (done, fail, OUT))
+    print("받음 %d, 못 받음 %d%s → %s" % (done, fail, " (" + " ".join(lost[:10]) + ")" if lost else "", OUT))
+    if set(lost) & MUST or fail > max(5, len(todo) // 50):      # 판단 · 추천 구성의 종목을 못 받았거나 50에 하나 넘게 못 받으면 실패로 끝낸다(daily.sh가 끝에 알린다)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

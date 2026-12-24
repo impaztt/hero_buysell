@@ -10,6 +10,8 @@
 import bisect
 import datetime
 import json
+import os
+import time
 import urllib.request
 
 import numpy as np
@@ -21,8 +23,14 @@ UA = {"User-Agent": "Mozilla/5.0"}
 
 
 def _get(url, timeout=40):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-        return json.loads(r.read().decode())
+    for i in range(4):                               # 아침 준비가 조회 한 번의 실패로 멈추지 않게(2026-12-22 고침)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                return json.loads(r.read().decode())
+        except Exception:
+            if i == 3:
+                raise
+            time.sleep(1 + 2 * i)
 
 
 def daily(code, end="99999999"):
@@ -95,8 +103,13 @@ def fx_series():
 
 
 def fetch_ext(end="99999999"):
-    """밖의 자료: {이름: (값 사전, 날짜 목록)}와 환율 (값 사전, 날짜 목록)."""
-    return {k: series(p, end) for k, p in EXT_PATHS}, fx_series()
+    """밖의 자료: {이름: (값 사전, 날짜 목록)}와 환율 (값 사전, 날짜 목록).
+    VIX는 S&P500 거래일에 맞춘다(휴장일 줄을 버리고, 하루 앞 날짜로 붙은 줄은 제 날짜로, sim/uscal.py · §4-49)."""
+    from sim.uscal import align
+    E = {k: series(p, end) for k, p in EXT_PATHS}
+    v = align(E["vix"][0], E["spx"][1])
+    E["vix"] = (v, sorted(v))
+    return E, fx_series()
 
 
 def before(EXT, name, d, k=0):
@@ -141,9 +154,36 @@ def clip(X):
     return np.clip(np.nan_to_num(np.array(X, float)), -60, 60)
 
 
+SEEDS = tuple(int(x) for x in os.environ.get("PUP_SEEDS", "0,1,2,3,4").split(","))   # PUP_SEEDS로 바꿔 흔들림을 잴 수 있다. 난수가 있는 두 모델(부스팅 · 숲)은 이 다섯 난수로 배워 평균한다(§4-49: 난수 하나에 해마다 기준이 흔들렸다)
+
+
+def _gb(seed):
+    from sklearn.ensemble import GradientBoostingClassifier
+    return GradientBoostingClassifier(n_estimators=120, max_depth=2, learning_rate=0.04, subsample=0.8, random_state=seed)
+
+
+def _rf(seed):
+    from sklearn.ensemble import RandomForestClassifier
+    return RandomForestClassifier(n_estimators=300, max_depth=4, min_samples_leaf=20, random_state=seed, n_jobs=-1)
+
+
+class SeedAvg:
+    """같은 모델을 난수만 바꿔 여러 번 배우고 확률을 평균한다(fit · predict_proba만, 피클 가능)."""
+
+    def __init__(self, make, seeds=SEEDS):
+        self.make, self.seeds = make, tuple(seeds)
+
+    def fit(self, X, y):
+        self.models_ = [self.make(s).fit(X, y) for s in self.seeds]
+        self.classes_ = self.models_[0].classes_
+        return self
+
+    def predict_proba(self, X):
+        return sum(m.predict_proba(X) for m in self.models_) / len(self.models_)
+
+
 def models5():
     """pup2의 모델 다섯(평균을 쓴다)."""
-    from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
     from sklearn.linear_model import LogisticRegression
     from sklearn.neighbors import KNeighborsClassifier
     from sklearn.pipeline import make_pipeline
@@ -151,5 +191,5 @@ def models5():
     return {"비슷한 날 30일": lambda: make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=30)),
             "비슷한 날 60일": lambda: make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=60)),
             "로지스틱": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=0.05, max_iter=800)),
-            "부스팅": lambda: GradientBoostingClassifier(n_estimators=120, max_depth=2, learning_rate=0.04, subsample=0.8, random_state=0),
-            "숲": lambda: RandomForestClassifier(n_estimators=300, max_depth=4, min_samples_leaf=20, random_state=0, n_jobs=-1)}
+            "부스팅": lambda: SeedAvg(_gb),
+            "숲": lambda: SeedAvg(_rf)}

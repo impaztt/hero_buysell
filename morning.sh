@@ -10,7 +10,7 @@ step() { echo; echo "== $(date +%H:%M) $1"; }
 
 if [ "${1:-}" != "--quick" ]; then
   step "오를 확률(오늘 시가까지)"
-  PYTHONPATH=. uv run --quiet --with numpy --with scikit-learn python sim/study_dayup.py collect/data | tail -2 | cut -c1-160
+  PYTHONPATH=. uv run --quiet --with numpy==2.5.5 --with scikit-learn==1.10.0 python sim/study_dayup.py collect/data | tail -2 | cut -c1-160
 fi
 
 [ -f collect/data/recal.json ] || { step "보정 기준"; python3 -m sim.recal | tail -1; }
