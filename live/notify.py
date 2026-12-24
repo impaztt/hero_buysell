@@ -105,6 +105,8 @@ def send(level, title, msg, key=None, source="", now=None, path=None, sinks=("ma
                 fn = SINKS.get(name)
                 if fn is None:
                     continue
+                if fn is sink_mac and sys.platform != "darwin":   # 리눅스 서버에는 알림 센터가 없다. 파일(notify.jsonl)에는 그대로 남는다
+                    continue
                 try:
                     (rec["sent"] if fn(rec) else rec["failed"]).append(name)
                 except Exception as e:                          # 알림 센터가 막혀 있거나 osascript가 멈춤

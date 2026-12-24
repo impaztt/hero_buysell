@@ -1,0 +1,16 @@
+[Unit]
+Description=hero_buysell 장 뒤 묶음(자료 받기 · 장부 · 새 날 지켜보기, 주문 없음)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@ROOT@
+Environment=TZ=Asia/Seoul
+Environment=LANG=C.UTF-8
+Environment=HOME=@HOME@
+Environment=UV_PYTHON=3.13
+EnvironmentFile=-@HOME@/.config/hero_buysell/kiwoom.env
+ExecStart=/bin/bash @ROOT@/cloud/daily_server.sh
+TimeoutStartSec=4h

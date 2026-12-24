@@ -26,5 +26,8 @@ venv/
 # 만든 웹페이지(시세에서 만든 자료가 들어 있다)
 web/out/
 
+# 서버용 등록 파일(사용자 이름 · 경로가 들어간다, cloud/setup_server.sh가 만든다)
+cloud/out/
+
 # 사팔사팔 기계학습 후보가 배운 모델(시세로 배운 결과물, §4-45)
 sim/sapal_strats/f6_models/

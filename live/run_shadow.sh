@@ -55,7 +55,11 @@ fi
 # 시험 실행(--test)이 떠 있으면: 진짜 실행은 그것을 끝내고 뜬다. 고치기 전에는 '이미 돌고 있음'으로 알고 그만둬, 08:35 앞에 시험을 띄워 둔 날은 판정 · 장부 · 원본이 통째로 없었다(검토 4 b1)
 PROC='^([^ ]*/)?[Pp]ython[0-9.]* ([^ ]+ )*-m live\.shadow live'
 for p in $(pgrep -f "$PROC"); do
-  B=$(LC_ALL=C date -j -f '%a %b %d %T %Y' "$(LC_ALL=C ps -o lstart= -p "$p" | sed 's/ *$//')" +%Y%m%d 2> /dev/null)   # 요일 · 달 이름을 영어로 읽는다(한국어 로캘에서도)
+  LS=$(LC_ALL=C ps -o lstart= -p "$p" | sed 's/ *$//')              # 요일 · 달 이름을 영어로 읽는다(한국어 로캘에서도)
+  case "$OSTYPE" in
+    darwin*) B=$(LC_ALL=C date -j -f '%a %b %d %T %Y' "$LS" +%Y%m%d 2> /dev/null) ;;
+    *)       B=""; [ -n "$LS" ] && B=$(LC_ALL=C date -d "$LS" +%Y%m%d 2> /dev/null) ;;   # 리눅스 서버(GNU date, cloud/README.md). 리눅스에서는 아직 돌려 보지 않았다
+  esac
   CMD=$(ps -o command= -p "$p" 2> /dev/null)
   T=""; case "$CMD" in *" --test"*) T=1 ;; esac
   # pgrep과 ps 사이에 끝난 프로세스(막 끝난 시험 실행 · 죽은 실행): 돌고 있는 것으로 치지 않는다. 고치기 전에는 뜬 날도 --test도 못 읽은 채 '이미 돌고 있음'으로 그만둬 그날 실행이 없었다(검토 5 c6).
@@ -78,9 +82,10 @@ done
 # 여기까지 왔으면 이 실행이 그날의 것이다. live/health.py · live/preflight.py는 이 줄의 시각을 '띄우기 시작한 때'로 읽는다(검토 4 b5 · b6:
 # 다음 시각 줄은 망 · 토큰 · 캐시 확인 뒤에야 찍혀, 다시 띄운 직후를 '20분째 뜨지 않음' · '떠 있지 않음'으로 잘못 읽었다)
 echo "== $(date +%T) 띄움(pid $$)" >> "$LOG"
-caffeinate -ims -w $$ &                                             # 이 스크립트가 도는 동안 맥을 재우지 않는다. 충전기가 있으면 덮개를 닫아도 버틴다(2026-12-23 11:43 ~ 13:48). 배터리로는 덮개를 닫으면 못 막는다
+# 이 스크립트가 도는 동안 맥을 재우지 않는다. 충전기가 있으면 덮개를 닫아도 버틴다(2026-12-23 11:43 ~ 13:48). 배터리로는 덮개를 닫으면 못 막는다. 리눅스 서버에는 caffeinate가 없다(서버는 잠들지 않는다, cloud/README.md)
+case "$OSTYPE" in darwin*) caffeinate -ims -w $$ & ;; esac
 {
-  if ! pmset -g batt | grep -q "AC Power"; then
+  if [[ "$OSTYPE" == darwin* ]] && ! pmset -g batt | grep -q "AC Power"; then
     echo "!! 충전기가 꽂혀 있지 않음: 배터리가 닳거나 맥이 잠들면 기록이 끊긴다"
     say crit "충전기가 꽂혀 있지 않음($(pmset -g batt | grep -o '[0-9]*%' | head -1)) — 덮개를 닫으면 바로 잠들고, 배터리가 바닥나면 기록이 끊긴다" power
   fi

@@ -1,0 +1,9 @@
+[Unit]
+Description=hero_buysell 장 뒤 묶음 — 평일 15:50(서울)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 15:50:00 Asia/Seoul
+Persistent=true
+
+[Install]
+WantedBy=timers.target

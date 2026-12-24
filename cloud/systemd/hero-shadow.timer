@@ -1,0 +1,11 @@
+[Unit]
+Description=hero_buysell 그림자 매매 — 평일 08:35(서울)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 08:35:00 Asia/Seoul
+# 서버가 08:35에 꺼져 있었으면 켜진 직후에 띄운다(스크립트가 08:00 전 · 장이 끝난 뒤에는 스스로 그만둔다)
+Persistent=true
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -108,6 +108,15 @@ def hm(sec):
     return "%02d:%02d" % (sec // 3600, sec // 60 % 60)
 
 
+SYSTEMD_TIMER = "/etc/systemd/system/hero-shadow.timer"          # 리눅스 서버의 자동 실행 등록 파일(cloud/setup_server.sh --install)
+
+
+def chrony_skew(out):
+    """chronyc tracking 의 'System time : 0.000012 seconds slow of NTP time' → 어긋난 초(+면 표준이 앞섬). 못 읽으면 None."""
+    m = re.search(r"System time\s*:\s*([0-9.]+) seconds (slow|fast) of NTP time", out or "")
+    return None if not m else float(m.group(1)) * (1 if m.group(2) == "slow" else -1)
+
+
 # ---------------------------------------------------------------- 맥의 상태를 읽는 쪽(시험에서는 가짜로 바꾼다)
 class Probe:
     def run(self, cmd, timeout=8, env=None):
@@ -163,12 +172,19 @@ class Probe:
 
     def skew(self):
         """맥의 시계가 표준 시각과 어긋난 초(+면 표준이 앞섬). 못 재면 None. 망을 쓴다(시각 서버에 시각만 묻는다)."""
+        if not self.mac():                                      # 리눅스 서버: chrony가 재 둔 값을 읽는다(망을 쓰지 않는다)
+            rc, out = self.run(["chronyc", "tracking"], timeout=6)
+            return chrony_skew(out) if rc == 0 else None
         rc, out = self.run(["sntp", "-t", "3", "time.apple.com"], timeout=6)
         m = re.search(r"^([+-]\d+\.\d+)\s", out, re.M)
         return float(m.group(1)) if rc == 0 and m else None
 
     def tz_offset(self):
         return time.localtime().tm_gmtoff
+
+    def mac(self):
+        """맥에서 도는가. 리눅스 서버(cloud/README.md)에서는 전원 · 덮개 · 잠 · 깨우기 예약 · launchd를 보지 않는다."""
+        return sys.platform == "darwin"
 
     def disk_free_gb(self, path):
         return shutil.disk_usage(path).free / 1e9
@@ -461,6 +477,13 @@ class Preflight:
             self.add("OFF · STOP", OK, "멈춤 파일 없음")
 
     def c_launch(self):
+        if not getattr(self.p, "mac", lambda: True)():           # 리눅스 서버: systemd 타이머(cloud/setup_server.sh --install)
+            unit = SYSTEMD_TIMER
+            if os.path.exists(unit):
+                self.add("자동 실행", OK, "평일 08:35 타이머 등록 파일이 있음(%s). 켜져 있는지는 systemctl list-timers 'hero-*' 로 본다" % unit)
+            else:
+                self.add("자동 실행", WARN, "평일 08:35 타이머가 등록돼 있지 않음(%s 없음)" % unit, "사용자가 직접(서버에서): cloud/setup_server.sh --install", standing=True)
+            return
         path = os.path.join(self.p.home(), "Library", "LaunchAgents", LABEL + ".plist")
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
@@ -585,9 +608,12 @@ class Preflight:
 
     def run(self):
         trading = self.c_day()
-        ac = self.c_power()
-        self.c_lid(ac)
-        self.c_sleep()
+        if getattr(self.p, "mac", lambda: True)():
+            ac = self.c_power()
+            self.c_lid(ac)
+            self.c_sleep()
+        else:                                                    # 리눅스 서버: 전원 · 덮개 · 잠 · 깨우기 예약은 맥의 일이다
+            self.add("전원 · 덮개 · 잠", SKIP, "맥이 아님(서버) — 잠들지 않는 기계로 보고 건너뜀")
         self.c_net()
         self.c_clock()
         self.c_disk()

@@ -1,0 +1,149 @@
+"""서버(리눅스)에서 돌리기 위한 갈림(cloud/README.md). 맥에서 도는 시험이다: 리눅스 쪽 길은 가짜 탐침 · 글 검사로만 본다."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from live import notify as N          # noqa: E402
+from live import preflight as PF      # noqa: E402
+from tests.test_preflight import Base, Fake   # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()
+
+
+class Server(Fake):
+    def mac(self): return False
+    def power(self): raise AssertionError("서버에서는 전원을 묻지 않는다")
+    def lid_closed(self): raise AssertionError("서버에서는 덮개를 묻지 않는다")
+    def sched(self): raise AssertionError("서버에서는 깨우기 예약을 묻지 않는다")
+
+
+class PreflightOnServer(Base):
+    def go(self, **kw):
+        ts = time.mktime(time.strptime("20261223", "%Y%m%d")) + 8 * 3600 + 20 * 60
+        pf = PF.Preflight(self.root, Server(self.home, now=ts, **kw), day="20261223", now_s=8 * 3600 + 20 * 60, stage="early", net=True)
+        return {r["name"]: r for r in pf.run()}
+
+    def test_skips_power_lid_sleep(self):
+        unit = os.path.join(self.t.name, "hero-shadow.timer")
+        with mock.patch.object(PF, "SYSTEMD_TIMER", unit):
+            rows = self.go()
+        self.assertEqual(rows["전원 · 덮개 · 잠"]["st"], PF.SKIP)
+        for name in ("전원", "덮개", "잠 막기", "깨우기 예약", "지킴이"):
+            self.assertNotIn(name, rows)
+        self.assertEqual(rows["자동 실행"]["st"], PF.WARN)                       # 등록 파일이 없다
+        self.assertTrue(rows["자동 실행"].get("standing"))                       # 한 번 하면 되는 설정: 알림으로 울리지 않는다
+        self.assertIn("setup_server.sh --install", rows["자동 실행"]["todo"])
+        for name in ("시계", "디스크"):                                           # 나머지 점검은 그대로 돈다
+            self.assertEqual(rows[name]["st"], PF.OK, rows[name])
+
+    def test_timer_file_present(self):
+        unit = os.path.join(self.t.name, "hero-shadow.timer")
+        open(unit, "w").close()
+        with mock.patch.object(PF, "SYSTEMD_TIMER", unit):
+            rows = self.go()
+        self.assertEqual(rows["자동 실행"]["st"], PF.OK)
+
+    def test_mac_path_unchanged_when_probe_has_no_mac(self):
+        ts = time.mktime(time.strptime("20261223", "%Y%m%d")) + 8 * 3600 + 20 * 60
+        rows = {r["name"]: r for r in PF.Preflight(self.root, Fake(self.home, now=ts), day="20261223", now_s=8 * 3600 + 20 * 60, stage="early", net=True).run()}
+        self.assertIn("전원", rows)
+        self.assertNotIn("전원 · 덮개 · 잠", rows)
+
+
+class Chrony(unittest.TestCase):
+    def test_parse(self):
+        self.assertAlmostEqual(PF.chrony_skew("Reference ID : A\nSystem time     : 0.000123456 seconds slow of NTP time\nLast offset : +0.1"), 0.000123456)
+        self.assertAlmostEqual(PF.chrony_skew("System time     : 2.500000000 seconds fast of NTP time"), -2.5)
+        self.assertIsNone(PF.chrony_skew("506 Cannot talk to daemon"))
+        self.assertIsNone(PF.chrony_skew(""))
+
+    def test_probe_uses_chrony_off_mac(self):
+        class P(PF.Probe):
+            def mac(self): return False
+            def run(self, cmd, timeout=8, env=None):
+                self.cmd = cmd
+                return 0, "System time     : 0.250000000 seconds slow of NTP time\n"
+        p = P()
+        self.assertAlmostEqual(p.skew(), 0.25)
+        self.assertEqual(p.cmd[0], "chronyc")
+
+
+class NotifyOffMac(unittest.TestCase):
+    def test_file_only(self):
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(N.sys, "platform", "linux"):
+            path = os.path.join(t, "notify.jsonl")
+            r = N.send("crit", "그림자 매매", "서버에서", key="k", now=1000.0, path=path)
+            self.assertEqual((r["sent"], r["failed"]), ([], []))                 # 맥 알림 센터를 부르지 않았고 실패로도 세지 않는다
+            self.assertEqual(json.loads(open(path, encoding="utf-8").read().splitlines()[0])["msg"], "서버에서")
+
+    def test_registered_sink_still_called(self):
+        got, old = [], dict(N.SINKS)
+        self.addCleanup(lambda: (N.SINKS.clear(), N.SINKS.update(old)))
+        N.register("mac", lambda rec: got.append(rec["msg"]) or True)            # 사용자가 고른 통로를 끼운 경우는 어디서나 부른다
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(N.sys, "platform", "linux"):
+            r = N.send("warn", "t", "m", key="k2", now=1000.0, path=os.path.join(t, "n.jsonl"))
+        self.assertEqual((got, r["sent"]), (["m"], ["mac"]))
+
+
+class Kit(unittest.TestCase):
+    def test_launcher_guards_mac_only_tools(self):
+        for i, line in enumerate(read("live", "run_shadow.sh").splitlines(), 1):
+            code = line.split("#")[0]
+            if re.search(r"\bcaffeinate -|\bpmset -g|\bdate -j\b", code) and "$(pmset" not in code:
+                self.assertIn("darwin", code, "live/run_shadow.sh %d줄: 맥 전용 명령이 갈림 밖에 있다" % i)
+        s = read("live", "run_shadow.sh")
+        a = s.index('if [[ "$OSTYPE" == darwin* ]] && ! pmset -g batt')
+        self.assertLess(s.index("$(pmset -g batt", a) - a, 400)                   # 알림 글 안의 pmset은 그 갈림 안에 있다
+
+    def test_scripts_parse(self):
+        for f in ("setup_server.sh", "daily_server.sh", "push_data.sh", "pull_results.sh"):
+            p = os.path.join(ROOT, "cloud", f)
+            self.assertTrue(os.access(p, os.X_OK), f)
+            self.assertEqual(subprocess.run(["bash", "-n", p], capture_output=True).returncode, 0, f)
+
+    def test_units_render(self):
+        units = ("hero-shadow.service", "hero-shadow.timer", "hero-daily.service", "hero-daily.timer")
+        setup = read("cloud", "setup_server.sh")
+        for u in units:
+            self.assertIn(u, setup)
+            s = read("cloud", "systemd", u).replace("@USER@", "u").replace("@ROOT@", "/r").replace("@HOME@", "/h")
+            self.assertNotRegex(s, r"@[A-Z]+@", u)
+            if u.endswith(".timer"):
+                self.assertRegex(s, r"OnCalendar=Mon\.\.Fri \*-\*-\* \d\d:\d\d:00 Asia/Seoul")
+                self.assertIn("WantedBy=timers.target", s)
+            else:
+                self.assertIn("Environment=TZ=Asia/Seoul", s)
+                self.assertIn("EnvironmentFile=-/h/.config/hero_buysell/kiwoom.env", s)   # 저장소 폴더 밖, 없어도 뜬다
+                target = re.search(r"ExecStart=/bin/bash /r/(\S+)", s).group(1)
+                self.assertTrue(os.path.exists(os.path.join(ROOT, target)), target)
+        self.assertIn("08:35:00", read("cloud", "systemd", "hero-shadow.timer"))
+        self.assertNotIn("Restart=", read("cloud", "systemd", "hero-shadow.service").split("#")[0])   # 다시 띄우기는 스크립트의 일
+
+    def test_no_key_values_and_keys_not_synced(self):
+        ex = read("cloud", "kiwoom.env.example")
+        for k in ("APP_KEY", "APP_SECRET"):
+            self.assertRegex(ex, r"(?m)^%s=$" % k)                                # 틀에는 값이 없다
+        for f in ("push_data.sh", "pull_results.sh"):
+            s = read("cloud", f)
+            for pat in ("*_keys.txt", "*token*.json", ".env*"):
+                self.assertIn("--exclude '%s'" % pat, s, f)
+            self.assertIn("--update", s, f)                                       # 더 새 파일을 덮지 않는다
+
+    def test_server_daily_waits_and_skips_holidays(self):
+        s = read("cloud", "daily_server.sh")
+        self.assertIn("live.preflight --holiday", s)
+        self.assertIn("./daily.sh --no-web", s)
+        proc = re.search(r"^PROC='(.*)'$", read("live", "run_shadow.sh"), re.M).group(1)
+        self.assertIn(proc, s)                                                    # 그림자 매매를 찾는 꼴이 실행 스크립트와 같다
+
+
+if __name__ == "__main__":
+    unittest.main()
