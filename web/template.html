@@ -373,10 +373,11 @@ details.more > * + * { margin-top: 10px; }
       <section class="card s12">
         <details class="more"><summary>이 대시보드를 읽는 법과 조심할 것</summary>
           <ul class="notes">
-            <li><b>판정은 날에 대한 것입니다.</b> 기본(보정 + 크게 오른 시작)은 아침 9시에 두 가지를 봅니다. 낮에 오를 가능성이 그해의 기준 이상인지, 밤사이 크게 올라 시작했는지(코스닥150레버리지 간격이 직전 5일 하루 폭의 그해 기준 배 이상)입니다. 하나만 통과해도 삽니다. 두 기준은 해마다 그 앞의 해들만 보고, 9시 1분쯤 늦게 사는 비용을 넣어 골라서 그해의 결과는 기준을 고를 때 본 적이 없는 값입니다. 넣는 돈은 기본으로 출렁임에 맞춥니다(그 종목의 하루 폭이 앞 2년의 가운데 값보다 크면 그만큼 덜 넣음, 조건의 '넣는 돈'). 계산도 기본으로 그 비용을 냅니다(조건의 '사는 값'). 어느 종목이든 같은 날에는 판정이 같고, 사는 날에는 시가에 사서 종가에 팝니다.</li>
+            <li><b>판정은 날에 대한 것입니다.</b> 기본(보정 + 크게 오른 시작)은 아침 9시에 두 가지를 봅니다. 낮에 오를 가능성이 그해의 기준 이상인지, 밤사이 크게 올라 시작했는지(코스닥150레버리지 간격이 직전 5일 하루 폭의 그해 기준 배 이상)입니다. 하나만 통과해도 삽니다. 두 기준은 해마다 그 앞의 해들만 보고, 9시 1분쯤 늦게 사는 비용을 넣어 골라서 그해의 결과는 기준을 고를 때 본 적이 없는 값입니다. 넣는 돈은 기본으로 출렁임에 맞춥니다(그 종목의 하루 폭이 앞 2년의 가운데 값보다 크면 그만큼 덜 넣음, 조건의 '넣는 돈'). 계산도 기본으로 그 비용을 냅니다(조건의 '사는 값'). 어느 종목이든 같은 날에는 판정이 같고, 사는 날에는 시가에 사서 종가에 팝니다. '크게 올라 시작' 쪽은 2022년부터의 자료에서만 확인된 규칙이고(그 앞의 옛 기간에서는 이익이 0 근처), 과거 수익은 사는 기준을 조금만 옮겨도 크게 달라지므로 한 숫자가 아니라 범위로 읽어야 합니다.</li>
+            <li><b>이 화면은 낮에 사고파는 것만 계산합니다.</b> 지금 추천 구성은 여기에 '밤 B'(코스닥이 크게 빠지고 VIX가 20 이상인 날 장 끝에 사서 다음 날 시가에 팖, 계좌의 50%)를 더한 것이고, 그 값은 수익 시뮬레이터에서 봅니다. 추천 구성의 앞으로 1년 어림은 일반 계좌 가운데 +13%(열에 한 번은 −11%), 퇴직연금 +4%(열에 한 번은 −4%)로, 이 화면의 과거 숫자보다 훨씬 낮게 잡습니다. 사용자가 정한 하루 손실 한도(계좌의 −20%)는 이 화면의 '손실 막기'와 다른 것이고 여기 계산에는 없습니다.</li>
             <li><b>과거 자료에 넣어 본 계산입니다.</b> '힘 비교를 빼고 오를 가능성만 쓴다'는 틀은 2019 ~ 2026년을 다 본 뒤에 정했습니다. 판정이 코스닥150레버리지로 만든 값이라 코스닥 · 반도체 종목에서 잘 듣고, 코스피 종목(KODEX 200 등)에서는 0 근처였습니다. 예전 조건은 2026년 11 · 12월에 맞춘 것이라 그 기간이 들어가면 좋게 나옵니다. '더 나아질 수 있는 것'도 같은 자료로 비교한 것이라 앞으로도 그렇다는 보장은 없습니다.</li>
             <li>시가 · 종가에 원하는 만큼 다 사고판 것으로 봤습니다. 판정이 나오는 9시 직후에는 이미 시가가 지나 있고, 호가 차이와 다 체결되지 않는 경우는 빠져 있습니다.</li>
-            <li>퇴직연금 계좌: 이름에 레버리지 · 인버스 · 2X · 선물이 없는 ETF만(어림), 주식형은 계좌의 70%까지, 세금 없음. 남는 30%를 CD금리 ETF(KODEX CD금리액티브)에 두는 계산은 수수료를 처음 한 번만 넣은 어림입니다. 일반 계좌: 인버스를 뺀 모든 ETF, 해외 · 채권 · 원자재 · 기타형은 이익의 15.4%(어림).</li>
+            <li>퇴직연금 계좌: 이름에 레버리지 · 인버스 · 2X · 선물이 없는 ETF만(어림), 주식형은 계좌의 70%까지, 세금 없음. 남는 30%를 CD금리 ETF(KODEX CD금리액티브)에 두는 계산은 수수료를 처음 한 번만 넣은 어림이고, 이 ETF가 상장한 2023년 6월 8일 전에는 이자를 0으로 봅니다. 일반 계좌: 인버스를 뺀 모든 ETF, 해외 · 채권 · 원자재 · 기타형은 이익의 15.4%(어림).</li>
             <li>★로 고른 내 종목과 조건은 이 브라우저에만 저장됩니다. 오늘의 값은 장이 끝나기 전이라 계산에 넣지 않습니다.</li>
           </ul></details>
       </section>
@@ -468,6 +469,15 @@ details.more > * + * { margin-top: 10px; }
         <p class="sub">기준 숫자는 제안이고 사용자가 정합니다. '연습'은 지난 날의 틱으로 미리 재 본 값입니다.</p>
       </section>
     </div>
+    <section class="card" id="sh-book" hidden>
+      <div class="ch"><h2>가상 계좌 장부 · 추천 구성대로 했다면</h2><span class="sub" id="sh-bk-day"></span></div>
+      <p class="say">일반 계좌(코스닥150레버리지: 낮 100% + 밤 50%)와 퇴직연금 계좌(코스닥150: 낮 70% + 밤 50%, 30%는 따로 둠)를 각 1,000만 원으로 시작해, 그림자 매매의 판정대로 <b>했다면</b>을 원 단위로 적습니다. 넣는 돈은 요즘 출렁임이 크면 줄입니다. <b>실제 주문은 내지 않습니다.</b> 퇴직연금 계좌의 밤 몫(장 끝에 사서 다음 날 시가에 팔기)은 그 주문이 실제로 되는지 아직 확인하지 못했습니다.</p>
+      <div class="kpis" id="sh-bk-kpi"></div>
+      <p class="sub" id="sh-bk-night"></p>
+      <p class="sub" id="sh-bk-watch"></p>
+      <div class="tablewrap"><table id="sh-bk-table"></table></div>
+      <p class="sub" id="sh-bk-note"></p>
+    </section>
     <section class="card">
       <div class="ch"><h2>날마다의 기록</h2><span class="seg" id="sh-code" role="group" aria-label="종목"></span></div>
       <p class="say" id="sh-sum"></p>
@@ -479,7 +489,7 @@ details.more > * + * { margin-top: 10px; }
     <section class="card">
       <details class="more"><summary>'연습' 기록은 무엇이고, 그림자 매매로도 알 수 없는 것</summary>
         <ul class="notes">
-          <li><b>연습</b>: 받아 둔 지난 22거래일(2026-11-19 ~ 12-18)의 실제 체결 · 호가 기록을 장중처럼 한 줄씩 흘려 넣어 같은 프로그램을 돌린 것입니다. 판정은 시가 뒤 2초에 났다고 봤습니다(1초 판정 + 지수 시가를 기다리는 시간).</li>
+          <li><b>연습</b>: <span id="sh-rep-say"></span></li>
           <li><b>그림자 손익</b>은 판정 순간의 매도호가에 사서 장 끝 종가 단일가에 팔고 수수료(각 0.015%)를 뺀 값입니다. <b>시뮬레이션 손익</b>은 과거 계산(대시보드)과 같은 가정, 곧 시가에 '늦게 사는 비용'(직전 5일 하루 폭 × 0.027 + 호가 반 칸)을 더한 값에 사서 종가에 판 값입니다.</li>
           <li>주문을 내지 않으므로, 우리 주문이 가격을 움직이는 영향과 원하는 수량이 다 체결되지 않는 경우는 알 수 없습니다. 그것은 모의투자 · 실전 소액에서 봅니다.</li>
           <li>맥이 잠들거나 인터넷이 끊기면 그날 기록이 빠집니다. 평일 08:55 전에 맥이 깨어 있고 인터넷에 붙어 있어야 합니다.</li>
@@ -575,15 +585,15 @@ const liveTag = () => (LIVE.t ? `${LIVE.t} 기준${LIVE.open ? '(장중)' : '(�
 const TAB = { 1: '국내 시장지수', 2: '국내 업종 · 테마', 3: '국내 파생', 4: '해외 주식', 5: '원자재', 6: '채권', 7: '기타' };
 const ACCT = { pen: '퇴직연금 계좌', gen: '일반 계좌' };
 const RULES = { cal2: '보정 + 크게 오른 시작(기본)', cal: '보정', calcap: '보정 + 손실 막기', now: '예전 조건' };
-const RDESC = { cal2: '낮에 오를 가능성이 그해의 기준 이상이거나, 밤사이 크게 올라 시작한 날(간격이 직전 5일 하루 폭의 그해 기준 배 이상)에 사서 종가에 팝니다. 크게 올라 시작한 날은 8년 동안 장중에도 더 오르는 쪽이었습니다. 두 기준 모두 해마다 그 앞의 해들만 보고 고릅니다.',
+const RDESC = { cal2: '낮에 오를 가능성이 그해의 기준 이상이거나, 밤사이 크게 올라 시작한 날(간격이 직전 5일 하루 폭의 그해 기준 배 이상)에 사서 종가에 팝니다. 크게 올라 시작한 날이 장중에도 더 오른 것은 2022년부터만 확인됐습니다(그 앞 기간에서는 0 근처였습니다). 두 기준 모두 해마다 그 앞의 해들만 보고 고릅니다.',
   cal: '낮에 오를 가능성이 그해의 기준 이상인 날만 사서 종가에 팝니다. 기준은 해마다 그 앞의 해들만 보고, 늦게 사는 비용을 넣어 다시 고릅니다(2021 ~ 2026년 55 ~ 58%).',
-  calcap: '사는 날은 보정과 같고, 시가에서 많이 빠지면(최근 5일 평균 하루 폭의 0.75배와 5% 가운데 작은 쪽) 장중에 팝니다. 2022년부터로 보면 보정보다 못했습니다.',
+  calcap: '사는 날은 보정과 같고, 시가에서 많이 빠지면(최근 5일 평균 하루 폭의 0.75배와 5% 가운데 작은 쪽) 장중에 팝니다. 2022년부터로 보면 보정보다 못했습니다. 사용자가 정한 하루 손실 한도(계좌의 −20%)와는 다른 것입니다.',
   now: '오를 가능성 43.4% 이상 + 시작할 때의 힘 비교 −0.13%p 이상. 2026년 11 · 12월에 맞춘 예전 조건이라 비교용으로만 둡니다.' };
 const thOf = i => TH[DAYS[i].slice(0, 4)], pbOf = i => PB[DAYS[i].slice(0, 4)];
 const x2 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
 const aTxt = q => (q.a > 1 ? '쓰지 않음' : `${Math.round(q.a * 100)}%`), gTxt = q => (q.g >= 99 ? '쓰지 않음' : `하루 폭의 ${q.g}배`);
 const FIT = { 2: '과거에 잘 맞음', 1: '과거에 보통', 0: '과거에 잘 안 맞음', '-1': '자료가 짧음' };
-const PERS = [['m1', '1개월'], ['m3', '3개월'], ['m6', '6개월'], ['y1', '1년'], ['y3', '3년'], ['ytd', '올해'], ['all', '전체'], ['unseen', '처음 보는 기간'], ['custom', '직접']];
+const PERS = [['m1', '1개월'], ['m3', '3개월'], ['m6', '6개월'], ['y1', '1년'], ['y3', '3년'], ['ytd', '올해'], ['all', '전체'], ['unseen', '2025년 11월까지'], ['custom', '직접']];
 const months = [...new Set(DAYS.slice(0, END).map(d => d.slice(0, 6)))];
 const okIn = (kind, x) => kind !== 'pen' || !!x.p;
 function defStars(kind) { for (const c of kind === 'pen' ? ['229200', '069500'] : ['233740', '122630']) if (BY[c] && okIn(kind, BY[c])) return [c]; return []; }
@@ -734,7 +744,7 @@ const wordNow = w => (w === 1 ? '산다' : w === 0.5 ? '절반만 산다' : '쉰
 function reason(i, w, rule = st.rule) { const D = K.dec, p1 = D.p[i] >= 0.434, p2 = D.d[i] >= -0.132, P = (D.p[i] * 100).toFixed(1);
   if (rule === 'cal2') { const q = pbOf(i); if (!q) return '이 해의 기준이 없습니다.'; const z = D.z[i], okP = D.p[i] >= q.a, okZ = z >= q.g, zs = `밤사이 ${pct(D.g[i], 2)}(하루 폭의 ${x2(z)}배)`;
     if (okP && okZ) return `낮에 오를 가능성 ${P}%가 기준(${aTxt(q)}) 이상이고, ${zs} 크게 올라 시작했습니다.`; if (okP) return `낮에 오를 가능성 ${P}%가 그해의 기준(${aTxt(q)}) 이상입니다.`;
-    if (okZ) return `${zs} 크게 올라 시작했습니다(기준 ${gTxt(q)}). 크게 올라 시작한 날은 장중에도 더 오르는 쪽이었습니다.`;
+    if (okZ) return `${zs} 크게 올라 시작했습니다(기준 ${gTxt(q)}). 크게 올라 시작한 날이 장중에도 더 오른 것은 2022년부터만 확인된 규칙입니다.`;
     return `낮에 오를 가능성 ${P}%(기준 ${aTxt(q)})도, 시작할 때의 오름(하루 폭의 ${x2(z)}배, 기준 ${gTxt(q)})도 못 미쳤습니다.`; }
   if (rule !== 'now') { const t = thOf(i); if (t == null) return '이 해의 기준이 없습니다.'; return D.p[i] >= t ? `낮에 오를 가능성 ${P}%가 그해의 기준(${(t * 100).toFixed(0)}%) 이상입니다.` : `낮에 오를 가능성이 ${P}%로 그해의 기준(${(t * 100).toFixed(0)}%)에 못 미쳤습니다.`; }
   if (GO[i]) return '두 가지 확인을 모두 통과했습니다.'; if (w) return `두 가지를 다 통과하지는 못했지만 오를 가능성이 ${P}%로 50%를 넘어 절반만 삽니다.`;
@@ -823,7 +833,9 @@ function robust(R) {
   const res = []; for (let k = 0; k + 12 <= ms.length; k++) { const a = first[ms[k]], b = (k + 12 < ms.length ? first[ms[k + 12]] : rows.length) - 1; res.push({ m: ms[k], v: (rows[b].eq / rows[a].before - 1) * 100 }); }
   if (!res.length) return null;
   const top = new Set(rows.filter(r => r.on).sort((p, q) => q.pct - p.pct).slice(0, 10).map(r => r.i)); let E = 1; for (const r of rows) if (!top.has(r.i)) E *= 1 + r.pct / 100;
-  return { n: res.length, pos: res.filter(x => x.v > 0).length, worst: res.reduce((p, q) => (q.v < p.v ? q : p)), mid: d3.median(res, x => x.v), no10: (E - 1) * 100 };
+  const ly = DAYS[rows[rows.length - 1].i].slice(0, 4), onY = rows.filter(r => r.on && DAYS[r.i].startsWith(ly)), onA = rows.filter(r => r.on);
+  return { n: res.length, pos: res.filter(x => x.v > 0).length, worst: res.reduce((p, q) => (q.v < p.v ? q : p)), mid: d3.median(res, x => x.v), no10: (E - 1) * 100,
+    ly, lyN: onY.length, lyW: onY.filter(r => r.pct > 0).length, allN: onA.length, allW: onA.filter(r => r.pct > 0).length };
 }
 async function drawDash() {
   const my = ++token, i = N - 1, w = wOf(i), d = DAYS[i], A = AC(), D = K.dec, p1 = D.p[i] >= 0.434, p2 = D.d[i] >= -0.132;
@@ -852,17 +864,18 @@ async function drawDash() {
     $('m-box').textContent = ''; $('m-note').textContent = ''; $('g-list').textContent = ''; $('c-card').hidden = true; $('g-mgrid').textContent = ''; return; }
   kpis($('p-kpis'), [['남은 돈', man(R.E), `${R.E >= R.S ? '번 돈' : '잃은 돈'} ${man(Math.abs(R.E - R.S))} · 시작 ${man(R.S)}`, up(R.ret), true], ['수익률', pct(R.ret, 1), R.yr != null ? `1년 환산 ${pct(R.yr, 1)}` : '', up(R.ret)],
     ['가장 크게 줄었던 때', pct(R.mdd, 1), ymd(DAYS[R.mddAt]), 'dn'], ['산 날', `${R.on.length}일`, `${R.rows.length}거래일 중 · 이익 ${R.on.length ? Math.round(R.win / R.on.length * 100) : 0}%`],
-    ['가장 나빴던 하루', R.worst ? sman(R.worst.pl) : '—', R.worst ? ymd(DAYS[R.worst.i]) : '', 'dn'], ...(R.unseen != null ? [['처음 보는 기간만', pct((R.unseen / R.S - 1) * 100, 1), '2025년 11월까지 · 앞으로에 더 가까운 값', up(R.unseen - R.S)]] : [['매일 샀다면', pct(R.cmp.every.ret, 1), '날을 고르지 않았다면', up(R.cmp.every.ret)]])]);
+    ['가장 나빴던 하루', R.worst ? sman(R.worst.pl) : '—', R.worst ? ymd(DAYS[R.worst.i]) : '', 'dn'], ...(R.unseen != null ? [['2025년 11월까지만', pct((R.unseen / R.S - 1) * 100, 1), '예전 조건을 맞추기 전의 기간 · 앞으로의 어림은 아래 읽는 법', up(R.unseen - R.S)]] : [['매일 샀다면', pct(R.cmp.every.ret, 1), '날을 고르지 않았다면', up(R.cmp.every.ret)]])]);
   const rb2 = robust(R);
   kpis($('p-rob'), rb2 ? [['아무 12개월이나 잘랐을 때', `${Math.round(rb2.pos / rb2.n * 100)}% 플러스`, `${rb2.n}개 가운데 ${rb2.pos}개 · 가운데 값 ${pct(rb2.mid, 1)}`, rb2.pos / rb2.n >= 0.7 ? 'up' : rb2.pos / rb2.n < 0.55 ? 'dn' : ''],
     ['가장 나빴던 12개월', pct(rb2.worst.v, 1), `${rb2.worst.m.slice(0, 4)}년 ${+rb2.worst.m.slice(4)}월부터`, up(rb2.worst.v)],
-    ['좋았던 10일을 빼면', pct(rb2.no10, 1), `전체 ${pct(R.ret, 1)} · 큰 날 몇 번에 얼마나 기대는지`, up(rb2.no10)]] : []);
+    ['좋았던 10일을 빼면', pct(rb2.no10, 1), `전체 ${pct(R.ret, 1)} · 큰 날 몇 번에 얼마나 기대는지`, up(rb2.no10)],
+    ...(rb2.lyN >= 10 ? [[`${rb2.ly}년에 산 날의 이익 비율`, `${Math.round(rb2.lyW / rb2.lyN * 100)}%`, `${rb2.lyN}일 가운데 ${rb2.lyW}일 · 기간 전체는 ${Math.round(rb2.allW / rb2.allN * 100)}%`, rb2.lyW / rb2.lyN >= 0.55 ? 'up' : rb2.lyW / rb2.lyN < 0.5 ? 'dn' : '']] : [])] : []);
   basketChart($('p-chart'), R);
-  $('p-note').textContent = `'${RULES[st.rule]}' 방식 · 계좌 ${man(R.S)} · 한 번에 ${Math.round(R.f * 100)}%${R.useCd ? ' · 남는 돈은 CD금리 ETF' : ''} · ${R.comp ? '번 돈 다시 넣음' : '같은 돈만'}. ` + (R.rows.some(r => DAYS[r.i] >= '20261101') ? '짙은 띠는 조건을 맞춘 2026년 11 · 12월이라 실제보다 좋게 나옵니다. ' : '') + '그림 위를 누르면 그날로 갑니다.';
+  $('p-note').textContent = `'${RULES[st.rule]}' 방식 · 계좌 ${man(R.S)} · 한 번에 ${Math.round(R.f * 100)}%${R.useCd ? ' · 남는 돈은 CD금리 ETF' : ''} · ${R.comp ? '번 돈 다시 넣음' : '같은 돈만'}. ` + (R.rows.some(r => DAYS[r.i] >= '20261101') ? (st.rule === 'now' ? '짙은 띠는 조건을 맞춘 2026년 11 · 12월이라 실제보다 좋게 나옵니다. ' : '짙은 띠(2026년 11 · 12월)는 예전 조건을 맞춘 기간의 표시입니다. 이 방식의 기준은 해마다 앞의 해로 골랐지만 틀은 전체를 본 뒤 정했습니다. ') : '') + '그림 위를 누르면 그날로 갑니다.';
   // 내 종목 오늘
   const rl = realOf(), when = rl ? '9시 1분쯤' : '시가에';
   $('m-h').textContent = !w ? '★ 내 종목 · 쉬는 날(샀다면)' : LIVE ? `★ 내 종목 · 오늘 ${when} 산다면` : `★ 내 종목 · 이날 ${when} 샀다면`;
-  const S = R.S, f = R.f, put = S * f * (w || 1), per = put / A.stars.length, tb = h('table'); const op = LIVE && LIVE.open; heads(tb, ['종목', '시가', rl ? '산 값(어림)' : '산 값', op ? '지금' : '종가', '시가 대비', '수량', '넣는 돈', op ? '지금 팔면' : '판 손익']); let tc = 0, tpl = 0;
+  const lastR = R.rows[R.rows.length - 1], S = !R.comp ? R.S : (lastR && lastR.i === i ? lastR.before : R.E), f = R.f, put = S * f * (w || 1), per = put / A.stars.length, tb = h('table'); const op = LIVE && LIVE.open; heads(tb, ['종목', '시가', rl ? '산 값(어림)' : '산 값', op ? '지금' : '종가', '시가 대비', '수량', '넣는 돈', op ? '지금 팔면' : '판 손익']); let tc = 0, tpl = 0;
   for (const c of A.stars) { const x = BY[c]; let o, now, sell, mv, hit = false;
     if (LIVE) { const lv = liveOf(c); if (lv) { o = lv.o; now = lv.now; sell = lv.sell; mv = lv.mv; hit = lv.hit; } }
     else { const P = await prices(c); if (my !== token) return; o = P.o[i]; now = sell = P.c[i]; mv = oc(c)[i]; if (st.rule === 'calcap' && P.k[i] != null && mv != null && Math.abs(P.k[i] - mv) > 0.005) { sell = roundTick(o * (1 + P.k[i] / 100), o); hit = true; } }
@@ -874,7 +887,7 @@ async function drawDash() {
   $('m-box').textContent = ''; $('m-box').append(tb);
   $('m-note').textContent = (!w ? '쉬는 날이라 실제로는 사지 않습니다. ' : '') + `계좌 ${man(S)}의 ${Math.round(f * 100)}%${w === 0.5 ? '의 절반' : ''}를 ${A.stars.length}개에 나누고 수수료를 뺀 값입니다.` + (sizeOf() ? ' 크게 출렁이는 때는 출렁임에 맞춰 덜 넣습니다.' : '') + (rl ? ' 판정은 9시 시가 뒤에 나오므로 산 값은 시가에 늦게 사는 비용을 더한 어림값입니다.' : '') + (op ? ' 장이 끝나기 전이라 바뀝니다.' : '') + ' 줄을 누르면 그 종목의 하루 그림(산 자리 · 판 자리)이 나옵니다.';
   // 내 종목별 성과
-  $('c-card').hidden = false; const ct = $('c-table'); heads(ct, ['종목', '이 방식', '줄어든 폭', '처음 보는 기간', '이익 난 날', '오늘', '그림']);
+  $('c-card').hidden = false; const ct = $('c-table'); heads(ct, ['종목', '이 방식', '줄어든 폭', '2025-11까지', '이익 난 날', '오늘', '그림']);
   await needK(A.stars); if (my !== token) return;
   for (const c of A.stars) { const x = BY[c], q = quick(c, true), v = todayMv(x), r = ct.insertRow(); r.className = 'row'; r.tabIndex = 0; r.addEventListener('click', () => go('etf', c)); r.addEventListener('keydown', e => { if (e.key === 'Enter') go('etf', c); });
     cell(r, h('span', '', x.n, h('div', 'sub', `${TAB[x.t]} · ${FIT[x.fg]}`)), 'txt'); cell(r, pct(q.ret, 1), 'strong ' + up(q.ret)); cell(r, pct(q.mdd, 1), 'dn'); cell(r, q.unseen != null ? pct(q.unseen, 1) : '—', q.unseen != null ? up(q.unseen) : 'mu');
@@ -903,9 +916,9 @@ async function drawDash() {
   for (const a of out) { const Q = a.Q, uR = uOf(R), uQ = uOf(Q), useU = uR != null && uQ != null, base = useU ? uR : R.ret, alt = useU ? uQ : Q.ret, dRet = alt - base, dMdd = Q.mdd - R.mdd, b = h('button', 'btn', '이렇게 보기'); b.type = 'button'; b.addEventListener('click', a.apply);
     const verdict = dRet > 0.5 && dMdd > -0.5 ? '더 낫습니다' : dRet < -0.5 && dMdd > 0.5 ? '덜 벌지만 덜 줄어듭니다' : dRet > 0.5 ? '더 벌지만 더 줄어듭니다' : Math.abs(dRet) <= 0.5 ? '거의 같습니다' : '못합니다';
     gl.append(h('div', 'sug', h('div', '', h('div', 't1', `${a.t} · ${verdict}`),
-      h('div', 't2', ...(useU ? ['처음 보는 기간 ', h('b', '', pct(uR, 1)), ' → ', dv(uR, uQ, v => pct(v, 1), true), ' · '] : []), '전체 ', h('b', '', pct(R.ret, 1)), ' → ', dv(R.ret, Q.ret, v => pct(v, 1), true), ' · 줄어든 폭 ', h('b', '', pct(R.mdd, 1)), ' → ', dv(R.mdd, Q.mdd, v => pct(v, 1), true), ` · 산 날 ${R.on.length} → ${Q.on.length}일`),
+      h('div', 't2', ...(useU ? ['2025년 11월까지 ', h('b', '', pct(uR, 1)), ' → ', dv(uR, uQ, v => pct(v, 1), true), ' · '] : []), '전체 ', h('b', '', pct(R.ret, 1)), ' → ', dv(R.ret, Q.ret, v => pct(v, 1), true), ' · 줄어든 폭 ', h('b', '', pct(R.mdd, 1)), ' → ', dv(R.mdd, Q.mdd, v => pct(v, 1), true), ` · 산 날 ${R.on.length} → ${Q.on.length}일`),
       a.o.rule === 'now' || st.rule === 'now' ? h('div', 't2', '예전 조건은 2025-12 ~ 2026-12에 맞춘 조건이라, 그 기간이 들어간 전체 값은 좋게 나옵니다.') : null, a.note ? h('div', 't2', a.note) : null), b)); }
-  if (out.length) gl.append(h('p', 'sub', R.unseen != null ? "평가는 처음 보는 기간(2025년 11월까지)의 수익률로 했습니다." : '이 기간에는 처음 보는 기간이 없어 전체 값으로 평가했습니다.'));
+  if (out.length) gl.append(h('p', 'sub', R.unseen != null ? "평가는 2025년 11월까지의 수익률로 했습니다(예전 조건을 2025-12 ~ 2026-12에 맞췄기 때문에 그 앞만 봅니다)." : '이 기간에는 2025년 11월 앞의 날이 없어 전체 값으로 평가했습니다.'));
   if (!out.length) gl.append(h('p', 'sub', '비교할 것이 없습니다.'));
 }
 // '이 기간 동안 이 방식대로 했다면'을 한 문장과 세 막대로(처음 보는 사람용)
@@ -913,7 +926,7 @@ function drawStory(R) { const box = $('p-story'); box.textContent = ''; box.hidd
   const a = DAYS[R.rows[0].i], b = DAYS[R.rows[R.rows.length - 1].i], nm = R.codes.map(c => BY[c].n), n = R.rows.length, on = R.on.length;
   const who = nm.length === 1 ? nm[0] : `★ 내 종목 ${nm.length}개(${nm.slice(0, 2).join(' · ')}${nm.length > 2 ? ' 등' : ''})`;
   box.append(h('div', 'big', `${kday(a)}에 ${who}에 ${man(R.S)}을 넣고 이 방식대로 했다면, ${kday(b)}에는 `, h('b', up(R.ret), man(R.E)), ` (${pct(R.ret, 1)})이 됩니다.`));
-  box.append(h('div', 'how', h('b', '', '이 방식: '), `아침 9시 판정이 '산다'인 날에만 ${R.real ? '9시 1분쯤' : '시가에'} 사서 그날 장 끝(15:30)${R.rule === 'calcap' ? ', 많이 빠지면 그 자리' : ''}에 모두 팝니다. 밤에는 들고 있지 않고, '쉰다'인 날은 아무것도 하지 않습니다.`
+  box.append(h('div', 'how', h('b', '', '이 방식: '), `아침 9시 판정이 '산다'인 날에만 ${R.real ? '9시 1분쯤' : '시가에'} 사서 그날 장 끝(15:30)${R.rule === 'calcap' ? ', 많이 빠지면 그 자리' : ''}에 모두 팝니다. 밤에는 들고 있지 않고, '쉰다'인 날은 아무것도 하지 않습니다(추천 구성에 들어 있는 '밤 B'는 이 화면 계산에 없습니다).`
     + (R.f < 1 ? ` 한 번에 계좌의 ${Math.round(R.f * 100)}%까지만 넣습니다${R.useCd ? '(나머지는 늘 CD금리 ETF에)' : ''}.` : '') + (R.size ? ' 크게 출렁이는 때는 덜 넣습니다.' : '') + (R.comp ? ' 번 돈은 다음에 같이 넣습니다.' : ' 늘 처음 금액만큼만 넣습니다.')));
   box.append(h('div', 'how', `이 기간 ${nf.format(n)}거래일 가운데 산 날은 ${on}일(이익 ${R.win}일 · 손실 ${on - R.win}일)이고, 나머지 ${nf.format(n - on)}일은 쉬었습니다.` + (LIVE ? ' 오늘은 장이 끝나야 들어갑니다.' : '')));
   const L = [['이 방식(고른 날만)', R.E, R.ret, 'var(--ink)'], ['날을 고르지 않고 매일 샀다면', R.cmp.every.E, R.cmp.every.ret, 'var(--liq)'], ['첫날 사서 계속 들고 있었다면', R.cmp.hold.E, R.cmp.hold.ret, 'var(--carry)']];
@@ -928,17 +941,40 @@ const SHN = { '233740': 'KODEX 코스닥150레버리지', '229200': 'KODEX 코�
 const shName = c => SHN[c] || (BY[c] ? BY[c].n : c);
 function tlItem(t, cls, mark, title, sub) { return h('div', 'it', h('div', 'tm', t || ''), h('div', 'ic ' + cls, mark), h('div', 'tx', h('b', '', title), sub ? h('span', '', sub) : null)); }
 const shTag = (cls, txt) => h('span', 'tag ' + cls, txt);
+function drawBook() {
+  const B = SHD && SHD.book, box = $('sh-book'); box.hidden = !B; if (!B) return;
+  const T = $('sh-bk-table'); T.textContent = ''; $('sh-bk-night').textContent = ''; $('sh-bk-watch').textContent = ''; kpis($('sh-bk-kpi'), []);
+  if (B.error || !B.acc) { $('sh-bk-day').textContent = ''; $('sh-bk-note').textContent = B.error || '장부 기록이 없습니다.'; return; }
+  $('sh-bk-day').textContent = B.day ? `${ymd(B.start || B.day)}에 시작 · ${ymd(B.day)}까지` : '';
+  const K = []; let n = 0;
+  heads(T, ['계좌', '판 날', '무엇을', '수량', '산 값', '판 값', '손익', '계좌 대비'], [0, 1, 2]);
+  for (const [k, nm, code] of [['gen', '일반', '코스닥150레버리지'], ['pen', '퇴직연금', '코스닥150']]) { const a = B.acc[k]; if (!a) continue;
+    const held = a.legs.reduce((s, g) => s + g.qty * (g.mark || g.buy), 0), eq = a.cash + a.keep + held, tot = a.cap0 ? (eq / a.cap0 - 1) * 100 : 0, tod = a.eq0 ? (eq / a.eq0 - 1) * 100 : 0;
+    K.push([`${nm} 계좌 · ${code}`, won(eq), `시작 ${won(a.cap0)} · 지금까지 ${pct(tot, 2)}`, up(tot)],
+      [`${nm} · 마지막 날`, pct(tod, 2), a.halted ? a.halted : a.legs.length ? '들고 있음: ' + a.legs.map(g => `${g.leg === 'night' ? '밤 몫' : '낮 몫'} ${nf.format(g.qty)}주`).join(' · ') : '들고 있는 것 없음', up(tod)]);
+    for (const t of a.trades.slice().reverse()) { const row = T.insertRow(); n++; cell(row, nm, 'txt'); cell(row, ymd(t.out), 'txt'); cell(row, t.leg === 'night' ? '밤(종가 → 다음 날 시가)' : '낮(판정 뒤 → 종가)', 'txt');
+      cell(row, nf.format(t.qty) + '주'); cell(row, won(t.buy)); cell(row, won(t.sell)); cell(row, swon(t.won), 'strong ' + up(t.won)); cell(row, pct(t.pct, 2), up(t.pct)); } }
+  kpis($('sh-bk-kpi'), K);
+  if (B.watch && B.watch.acc) { const W = B.watch, g = W.acc.gen, p = W.acc.pen, dd = (nm, a) => (a ? `${nm} 고점 대비 ${pct(a.dd, 1)}` : '');
+    $('sh-bk-watch').textContent = (W.msgs && W.msgs.length ? '알림: ' + W.msgs.join(' ') : '멈춤 알림: 울린 것 없음') + ' · ' + [dd('일반', g), dd('퇴직연금', p)].filter(Boolean).join(' · ')
+      + ' (알림 선 −12% · −18%)' + (g && g.cusum != null ? ` · 낮 거래 ${g.n_day}번 누적 검사 ${g.cusum.toFixed(2)} / ${g.cusum_h}` : '') + '. 알리기만 하고 매매는 바꾸지 않습니다.'; }
+  if (B.night) $('sh-bk-night').textContent = `${ymd(B.day)} 밤 판정: ${B.night.go ? '산다' : B.night.go === false ? '안 산다' : '판정 못 함(사지 않음)'} — ${B.night.why || ''}`;
+  $('sh-bk-note').textContent = (n ? '' : '아직 사고판 기록이 없습니다. ') + '하루 손실 한도는 계좌의 −20%입니다(닿으면 다 팔고 그날은 새로 사지 않는다고 적습니다). 밤에 든 것은 다음 날 시가에 팔 때까지 한도를 지킬 수 없어, 밤에 넣는 돈의 크기가 밤의 한도입니다.';
+}
 function drawShadow() {
+  drawBook();
   if (!SHD) { $('sh-dh').textContent = '그림자 매매 기록이 없습니다'; $('sh-tl').textContent = ''; return; }
   $('sh-made').textContent = `기록 ${SHD.made} 기준`;
+  { const rd = SHD.replay.map(D => D.day).sort(); $('sh-rep-say').textContent = rd.length ? `받아 둔 ${rd.length}거래일(${ymd(rd[0])} ~ ${ymd(rd[rd.length - 1])})의 실제 체결 · 호가 기록을 장중처럼 한 줄씩 흘려 넣어 같은 프로그램을 돌린 것입니다. 판정은 시가 뒤 ${SHD.replay_latency_s}초에 났다고 봤습니다(실제로 돈 날의 판정은 시가 뒤 4 ~ 5초였습니다). 실제로 돈 날은 연습에서 뺍니다.` : '연습 기록이 없습니다.'; }
+  const GATE = SHD.gate || { slip: 0.4, diff: 0.4 }, pp = v => pct(v, 2).replace('%', '%p'), medOf = a => (a.length ? d3.median(a) : null);
   const lives = SHD.live.slice().sort((a, b) => (a.day < b.day ? 1 : -1)), Lx = lives[0];
   // 가장 최근 실제 날
   const tl = $('sh-tl'); tl.textContent = ''; kpis($('sh-dk'), []); $('sh-dnote').textContent = '';
   if (!Lx) { $('sh-dh').textContent = '아직 실제로 돈 날이 없습니다'; $('sh-dst').textContent = ''; }
   else { const L = Lx, today = LIVE && DAYS[N - 1] === L.day;
     $('sh-dh').textContent = `${kday(L.day)}${today ? ' · 오늘' : ''}`;
-    $('sh-dst').textContent = L.done ? '끝남' : `기록 중 · 마지막 ${L.last || '-'}`;
-    tl.append(tlItem(L.started || '08:35', 'ok', '✓', '자동으로 켜짐', '1초 판정 모델을 미리 배워 둠'));
+    $('sh-dst').textContent = L.done ? (L.gap_min ? '끝남(끊김 있음)' : '끝남') : `기록 중 · 마지막 ${L.last || '-'}`;
+    { const lateOn = !!L.started && L.started > '08:45:00'; tl.append(tlItem(L.started || '08:35', lateOn ? 'bad' : 'ok', lateOn ? '!' : '✓', lateOn ? '늦게 켜짐(예정 08:35)' : '자동으로 켜짐', lateOn ? '맥이 잠들어 있었을 수 있습니다 · 1초 판정 모델은 켜진 뒤에 배웠습니다' : '1초 판정 모델을 미리 배워 둠')); }
     if (L.drops && (!L.conn || L.first_try < L.conn)) tl.append(tlItem(L.first_try, 'bad', '!', '인터넷에 붙지 못함', `${L.conn ? L.conn + '까지' : ''} ${L.drops}번 다시 시도 · 맥이 잠들었거나 인터넷이 끊겨 있었습니다`));
     if (L.conn) tl.append(tlItem(L.conn, 'ok', '✓', '키움 실시간 시세 연결', '체결 · 호가 · 지수를 받기 시작' + (L.idx.ks ? ` · 지수 시가 코스피 ${L.idx.ks} · 코스닥 ${L.idx.kq}` : '')));
     const ops = Object.entries(L.opens);
@@ -948,40 +984,53 @@ function drawShadow() {
     if (!failed) tl.append(tlItem(L.dec.t, 'ok', '✓', `판정: ${L.dec.go ? '산다' : '쉰다'}`, L.dec.reason + (L.dec.latency_s != null ? ` · 시가 뒤 ${L.dec.latency_s}초` : '')));
     else tl.append(tlItem(L.dec && L.dec.t || '', L.done || L.late ? 'bad' : 'wait', L.done || L.late ? '!' : '…', L.done || L.late ? '판정 못 함 → 쉼' : '판정 기다리는 중', L.late ? '시가를 몰라 판정하지 않았습니다' : (L.dec && L.dec.reason) || ''));
     if (L.dec2) tl.append(tlItem('장 뒤', 'ok', 'i', `같은 시가로 장 뒤에 계산하면: ${L.dec2.go ? '산다' : '쉰다'}`, L.dec2.reason || ''));
+    if (L.gap_min) tl.append(tlItem(L.gap_at, 'bad', '!', `장중 끊김: 체결을 받지 못한 시간 약 ${L.gap_min}분`, `${shName(SHD.targets[0][0])} 기준 ${L.gap_n}번 · 가장 길게 ${Math.round(L.gap_max / 60)}분` + (L.cover_min != null ? ` · 받은 거래량은 그날 전체의 ${L.cover_min}%` : '') + (L.halted ? ` · 그날 새 가상 매수를 멈춤(${L.halted})` : '')));
+    for (const rt of (L.restarts || [])) tl.append(tlItem(rt, 'bad', '!', '프로그램이 장중에 다시 뜸', '앞의 프로그램이 죽어 다시 띄웠습니다 · 가상 계좌 장부는 파일에서 이어 갑니다(두 번 사지 않음) · 죽어 있던 사이의 체결은 비어 있습니다'));
     for (const o of L.orders) tl.append(tlItem(o.t, o.allowed ? 'ok' : 'bad', o.allowed ? '✓' : '!', `가상 ${o.side} ${shName(o.code)}${o.allowed ? ` ${nf.format(o.qty)}주 × ${won(o.price_assumed)}` : ' 막힘'}`, o.allowed ? '주문은 내지 않고 적기만 함' : (o.blocked_by || []).join(' · ')));
     const rows = L.rows || [], sold = rows.filter(r => r.sell);
-    if (sold.length) for (const r of sold) tl.append(tlItem(r.sell_t, 'ok', '✓', `가상 매도 ${shName(r.code)} ${won(r.sell)}`, `그림자 손익 ${pct(r.shadow_ret, 2)} · ${swon(r.pnl_krw)}`));
+    if (sold.length) { for (const r of sold) tl.append(tlItem(r.sell_t, 'ok', '✓', `가상 매도 ${shName(r.code)} ${won(r.sell)}`, `그림자 손익 ${pct(r.shadow_ret, 2)} · ${swon(r.pnl_krw)}`));
+      if (L.partial) tl.append(tlItem('15:30', 'bad', '!', '위의 가상 매도는 다시 뜬 프로그램이 늦게 또 산 것', '앞의 프로그램이 산 것은 이 기록에 남지 않습니다 · 가상 계좌 장부는 파일에서 이어 받아 한 번만 사고팝니다 · 그날의 온 손익은 장 뒤 맞대기 값으로 봅니다')); }
+    else if (L.partial) tl.append(tlItem('15:30', 'bad', '!', '가상 매도는 이 기록에 남지 않음', '산 뒤에 프로그램이 죽어 다시 떴고, 다시 뜬 프로그램은 앞에서 산 것을 모릅니다 · 가상 계좌 장부는 파일에서 이어 받아 팝니다 · 그날의 온 손익은 장 뒤 맞대기 값으로 봅니다'));
     else if (L.orders.some(o => o.allowed)) tl.append(tlItem('15:30', 'wait', '…', '장 끝 종가 단일가에 판다고 적을 예정', ''));
+    for (const al of (L.alerts || [])) tl.append(tlItem(al.t || '', 'bad', '!', '알림', al.msg || ''));
     if (!L.done) tl.append(tlItem('15:40', 'wait', '…', '기록을 마치고 장 뒤에 시뮬레이션과 맞대기', `지금도 기록 중 · 마지막 기록 ${L.last || '-'}`));
     else tl.append(tlItem('15:40', 'ok', '✓', '기록 끝', L.rows2 ? '장 뒤 맞대기까지 마침' : '장 뒤 ./daily.sh가 시뮬레이션과 맞댑니다'));
     // 그날의 숫자
     const R2 = (L.rows2 && L.rows2.length ? L.rows2 : rows), K2 = [];
+    const half = L.partial && !(L.rows2 && L.rows2.length);   // 다시 뜬 날이고 장 뒤 맞대기 전: 기록의 손익은 다시 뜬 프로그램이 늦게 또 산 것의 값이라 큰 숫자로 보이지 않는다(검토 4)
     for (const r of R2.filter(r => SHD.targets.some(t => t[0] === r.code))) {
-      if (r.shadow_ret != null) K2.push([`${shName(r.code)} · 그림자`, pct(r.shadow_ret, 2), `시뮬레이션 ${r.sim_ret != null ? pct(r.sim_ret, 2) : '—'}`, up(r.shadow_ret)]);
+      if (half && r.shadow_ret != null) K2.push([`${shName(r.code)} · 그림자`, '—', '프로그램이 다시 뜬 날 · 장 뒤 맞대기 값으로 봅니다', '']);
+      else if (r.shadow_ret != null) K2.push([`${shName(r.code)} · 그림자`, pct(r.shadow_ret, 2), `시뮬레이션 ${r.sim_ret != null ? pct(r.sim_ret, 2) : '—'}`, up(r.shadow_ret)]);
       else if (r.day_ret != null) K2.push([`${shName(r.code)} · 시가에 샀다면`, pct(r.day_ret, 2), r.ret_0901 != null ? `9시 1분에 샀다면 ${pct(r.ret_0901, 2)}` : '', up(r.day_ret)]); }
     if (!K2.length && today) for (const [c] of SHD.targets) { const lv = BY[c] && liveOf(c); if (lv) K2.push([`${shName(c)} · 시가 대비 지금`, pct(lv.mv, 2), `${LIVE.t} 기준(네이버) · 끝난 값이 아님`, up(lv.mv)]); }
     kpis($('sh-dk'), K2);
-    $('sh-dnote').textContent = !L.done ? '장이 끝나면(15:40) 그날의 그림자 손익과 시뮬레이션 손익이 여기에 나옵니다.' : (L.late ? '시가를 놓친 날이라 그림자 손익은 없고, 시가 · 9시 1분에 샀다면의 값만 남겼습니다.' : ''); }
+    $('sh-dnote').textContent = !L.done ? '장이 끝나면(15:40) 그날의 그림자 손익과 시뮬레이션 손익이 여기에 나옵니다.' : (L.late ? '시가를 놓친 날이라 그림자 손익은 없고, 시가 · 9시 1분에 샀다면의 값만 남겼습니다.'
+      : L.partial ? (L.rows2 ? '장중에 프로그램이 다시 뜬 날입니다. 위의 값은 장 뒤 맞대기가 받은 기록으로 그날을 처음부터 다시 계산한 것입니다.' : '장중에 프로그램이 다시 뜬 날이라, 장 뒤 맞대기(./daily.sh)가 끝나야 그날의 그림자 손익이 나옵니다.')
+      : (L.restarts || []).length ? '장중에 프로그램이 다시 뜬 날입니다(죽어 있던 사이의 체결은 비어 있습니다).' : ''); }
   // 기준(실제 날만)
   const dn = lives.filter(L => L.done), nT = 20, P = $('sh-prog'); P.textContent = '';
   const pb = h('div', 'pbar'), pi = h('i'); pi.style.width = Math.min(100, dn.length / nT * 100) + '%'; pb.append(pi);
   P.append(h('div', 'say', h('b', '', `${dn.length} / ${nT}거래일`), ' 쌓음'), pb);
   const tRows = L => (L.rows || []).filter(r => SHD.targets.some(t => t[0] === r.code));
-  const full = dn.filter(L => !L.late && !L.no_close && tRows(L).every(r => r.open_tick && r.close_tick)).length;
+  const full = dn.filter(L => !L.late && !L.no_close && !L.gap_stop && !(L.restarts || []).length && tRows(L).every(r => r.open_tick && r.close_tick)).length;
   const lat = dn.map(L => L.dec && L.dec.latency_s).filter(v => v != null).sort((a, b) => a - b);
-  const buyL = dn.flatMap(L => tRows(L).filter(r => r.shadow_ret != null && r.sim_ret != null));
+  const buyL = dn.filter(L => !L.partial).flatMap(L => tRows(L).filter(r => r.shadow_ret != null && r.sim_ret != null));   // 산 뒤에 다시 뜬 날은 뺀다: 종목별 값이 늦게 또 산 것의 값이다
   const buyR = SHD.replay.flatMap(D => D.rows.filter(r => r.code === '233740' && r.shadow_ret != null && r.sim_ret != null));
   const avg = a => (a.length ? d3.mean(a) : null), slipL = avg(buyL.map(r => r.real_slip_pct - r.sim_slip_pct)), slipR = avg(buyR.map(r => r.real_slip_pct - r.sim_slip_pct)), difL = avg(buyL.map(r => r.diff_ret_pp)), difR = avg(buyR.map(r => r.diff_ret_pp));
   const G = $('sh-gate'); G.textContent = '';
   const gr = (txt, st2, sub) => G.append(h('div', 'gr', h('span', '', txt), st2, sub ? h('span', 'sub', sub) : null));
   const bad = dn.length - full;
-  gr('시가 · 종가 단일가를 다 받은 날 19일 이상', bad > 1 ? shTag('bad', '미달') : dn.length >= nT ? shTag('ok', '통과') : shTag('', '쌓는 중'), `${full} / ${dn.length}일 받음` + (bad ? ` · 놓친 날 ${bad}일(20일 중 1일까지 됨)` : ''));
+  gr('시가 · 종가 단일가를 다 받고 장중에 끊기지 않은 날 19일 이상', bad > 1 ? shTag('bad', '미달') : dn.length >= nT ? shTag('ok', '통과') : shTag('', '쌓는 중'), `${full} / ${dn.length}일 받음` + (bad ? ` · 놓치거나 3분 넘게 끊긴 날 ${bad}일(20일 중 1일까지 됨)` : ''));
   gr('판정이 시가 뒤 가운데 10초 · 가장 늦어도 30초 안', !lat.length ? shTag('', '아직 없음') : (d3.median(lat) <= 10 && lat[lat.length - 1] <= 30 ? shTag('ok', '지금까지 통과') : shTag('bad', '미달')), lat.length ? `가운데 ${d3.median(lat)}초 · 가장 늦은 날 ${lat[lat.length - 1]}초` : '시가를 받은 날이 아직 없습니다');
-  gr('산 날 5일 이상에서 사는 값이 가정보다 0.15%p 넘게 비싸지 않음', buyL.length < 5 ? shTag('', `산 날 ${buyL.length}일`) : slipL <= 0.15 ? shTag('ok', '통과') : shTag('bad', '미달'), (slipL != null ? `실제 ${pct(slipL, 2).replace('%', '%p')} · ` : '') + (slipR != null ? `연습(코스닥150레버리지 ${buyR.length}일) ${pct(slipR, 2).replace('%', '%p')}: 판정 2초 뒤 매도호가가 가정보다 쌌음` : ''));
-  gr('하루 손익 차이(그림자 − 시뮬레이션) 평균 ±0.2%p 안', buyL.length < 5 ? shTag('', `산 날 ${buyL.length}일`) : Math.abs(difL) <= 0.2 ? shTag('ok', '통과') : shTag('bad', '미달'), (difL != null ? `실제 ${pct(difL, 2).replace('%', '%p')} · ` : '') + (difR != null ? `연습 ${pct(difR, 2).replace('%', '%p')}(그림자가 더 좋게 나와 기준 밖)` : ''));
-  gr('실시간 체결이 틱 차트의 99.9% 이상', shTag('', '아직 안 잼'), '실시간으로 받은 체결 수를 장 뒤 틱 차트와 견주는 계산은 아직 만들지 않았습니다');
+  const sR = buyR.map(r => r.real_slip_pct - r.sim_slip_pct), dR = buyR.map(r => r.diff_ret_pp);
+  gr(`산 날 5일 이상에서 사는 값이 가정보다 ${GATE.slip}%p 넘게 비싸지 않음`, buyL.length < 5 ? shTag('', `산 날 ${buyL.length}일`) : slipL <= GATE.slip ? shTag('ok', '통과') : shTag('bad', '미달'), (slipL != null ? `실제 ${pp(slipL)} · ` : '') + (slipR != null ? `연습(코스닥150레버리지 ${buyR.length}일, 판정 ${SHD.replay_latency_s}초 뒤) 평균 ${pp(slipR)} · 가운데 ${pp(medOf(sR))}(${slipR <= 0 ? '가정보다 쌌음' : slipR <= GATE.slip ? '가정보다 비쌌지만 기준 안' : '가정보다 비싸 기준 밖'}) · 가장 비쌌던 날 ${pp(Math.max(...sR))}` : ''));
+  gr(`하루 손익 차이(그림자 − 시뮬레이션) 평균 ±${GATE.diff}%p 안`, buyL.length < 5 ? shTag('', `산 날 ${buyL.length}일`) : Math.abs(difL) <= GATE.diff ? shTag('ok', '통과') : shTag('bad', '미달'), (difL != null ? `실제 ${pp(difL)} · ` : '') + (difR != null ? `연습 평균 ${pp(difR)} · 가운데 ${pp(medOf(dR))}(${Math.abs(difR) <= GATE.diff ? '기준 안' : '기준 밖'})` : ''));
+  { const cv = dn.filter(L => L.cover_min != null);
+    gr('실시간으로 받은 거래량이 그날 전체의 99.9% 이상', !cv.length ? shTag('', '아직 안 잼') : cv.every(L => L.cover_min >= 99.9) ? shTag('ok', '지금까지 통과') : shTag('bad', '미달'), cv.length ? cv.map(L => `${md(L.day)} ${L.cover_min}%`).join(' · ') + ' · 받은 체결 거래량 ÷ 일봉 거래량(가장 낮은 종목)' : '장 뒤 일봉을 받은 뒤(./daily.sh)에 나옵니다'); }
   // 날마다(종목 하나)
-  const all = [...lives.map(L => ({ L, rows: (L.rows2 && L.rows2.length ? L.rows2 : L.rows || []), live: 1 })), ...SHD.replay.slice().reverse().map(D => ({ L: D, rows: D.rows, live: 0 }))];
+  // 다시 뜬 날이고 장 뒤 맞대기 전(half): 기록의 산 값 · 손익은 다시 뜬 프로그램이 늦게 또 산 것의 값이라 표 · 막대 · 합계에 넣지 않는다(위의 큰 숫자와 같게. 검토 5)
+  const halfDay = L => L.partial && !(L.rows2 && L.rows2.length);
+  const all = [...lives.map(L => ({ L, rows: (L.rows2 && L.rows2.length ? L.rows2 : (L.rows || []).map(r => halfDay(L) ? { ...r, half: 1, shadow_ret: null, diff_ret_pp: null } : r)), live: 1 })), ...SHD.replay.slice().reverse().map(D => ({ L: D, rows: D.rows, live: 0 }))];
   const codes = [...new Set(all.flatMap(x => x.rows.map(r => r.code)))]; if (!st.shc || !codes.includes(st.shc)) st.shc = codes.includes('233740') ? '233740' : codes[0];
   seg('sh-code', codes.map(c => [c, shName(c)]), () => st.shc, v => { st.shc = v; writeHash(); drawShadow(); });
   const my = all.map(x => ({ ...x, r: x.rows.find(r => r.code === st.shc) })).filter(x => x.r), bought = my.filter(x => x.r.shadow_ret != null && x.r.sim_ret != null);
@@ -995,7 +1044,7 @@ function drawShadow() {
   const T = $('sh-table'); heads(T, ['날짜', '구분', '판정', '판정 시각', '산 값 · 시가 대비', '판 값', '그림자 손익', '시뮬레이션', '차이', '시가에 샀다면'], [0, 1, 2]);
   for (const x of my) { const r = x.r, d = x.L.dec2 && !(x.L.dec && x.L.dec.reason) ? x.L.dec2 : x.L.dec, row = T.insertRow(); if (!r.go) row.className = 'rest';
     cell(row, ymd(x.L.day), 'txt'); cell(row, x.live ? '실제' : '연습', 'txt'); cell(row, d ? (d.go ? '산다' : '쉰다') + (x.L.dec2 && d === x.L.dec2 ? '(장 뒤 계산)' : '') : '—', 'txt' + (d && d.go ? ' strong' : ''));
-    cell(row, d && d.t ? d.t : '—'); cell(row, r.buy ? `${won(r.buy)} · ${pct(r.real_slip_pct, 2)}` : (r.go && x.live ? '못 삼' : '—')); cell(row, r.sell ? won(r.sell) : '—');
+    cell(row, d && d.t ? d.t : '—'); cell(row, r.half ? '장 뒤 맞대기 전' : r.buy ? `${won(r.buy)} · ${pct(r.real_slip_pct, 2)}` : r.blk ? `막힘(${r.blk})` : (r.go && x.live ? '못 삼' : '—'), r.blk || r.half ? 'txt' : ''); cell(row, r.sell && !r.half ? won(r.sell) : '—');
     cell(row, r.shadow_ret != null ? pct(r.shadow_ret, 2) : '—', r.shadow_ret != null ? 'strong ' + up(r.shadow_ret) : 'mu'); cell(row, r.sim_ret != null ? pct(r.sim_ret, 2) : '—', r.sim_ret != null ? up(r.sim_ret) : 'mu');
     cell(row, r.diff_ret_pp != null ? pct(r.diff_ret_pp, 2).replace('%', '%p') : '—'); cell(row, r.day_ret != null ? pct(r.day_ret, 2) : '—', 'mu'); }
 }
@@ -1028,7 +1077,7 @@ async function drawList() {
       const f = () => go('etf', x.c); c.addEventListener('click', f); c.addEventListener('keydown', e => { if (e.key === 'Enter') f(); }); cards.append(c); }
     if (!show.length) cards.append(h('div', 'empty', st.lq.trim() && st.acct === 'pen' && (matches(st.lq, 'gen') || []).length ? '퇴직연금으로 살 수 없는 종목만 걸렸습니다(레버리지 · 선물 등). 맨 위에서 일반 계좌로 바꿔 보세요.' : '조건에 맞는 종목이 없습니다. 거래량을 \'모두\'로 바꾸거나 낱말을 줄여 보세요.'));
   } else {
-    const t = $('l-table'); heads(t, ['', '종목', '구분', '이 방식', '1년 환산', '줄어든 폭', '처음 보는 기간', '그림', '오늘', '하루 거래대금'], [1, 2]);
+    const t = $('l-table'); heads(t, ['', '종목', '구분', '이 방식', '1년 환산', '줄어든 폭', '2025-11까지', '그림', '오늘', '하루 거래대금'], [1, 2]);
     for (const x of show) { const q = quick(x.c, true), v = todayMv(x), r = t.insertRow(); r.className = 'row'; r.tabIndex = 0; const f = () => go('etf', x.c); r.addEventListener('click', f); r.addEventListener('keydown', e => { if (e.key === 'Enter') f(); });
       const sb = starBtn(x.c); sb.style.position = 'static'; cell(r, sb); cell(r, hl(x.n, st.lq), 'txt'); cell(r, TAB[x.t], 'txt'); cell(r, pct(q.ret, 1), 'strong ' + up(q.ret));
       const yr = (() => { const yrs = q.iE > q.i0 ? (dt(DAYS[q.iE - 1]) - dt(DAYS[q.i0])) / 864e5 / 365.25 : 0; return yrs > 0.25 ? (AC().comp ? (Math.pow(q.E / q.S, 1 / yrs) - 1) * 100 : q.ret / yrs) : null; })();
@@ -1098,13 +1147,13 @@ async function drawEtf() {
   $('e-name').textContent = x.n; const sb = $('e-star'), on = isStar(c); sb.textContent = on ? '★' : '☆'; sb.setAttribute('aria-pressed', on); sb.title = on ? '내 종목에서 빼기' : '내 종목에 담기'; sb.disabled = !on && AC().stars.length >= MAXS;
   $('e-meta').textContent = `${x.c} · ${TAB[x.t]} · ${FIT[x.fg]} · 하루 거래 ${x.amt >= 1 ? nf.format(Math.round(x.amt)) + '억 원' : '1억 원 미만'} · ${x.p ? '퇴직연금으로 살 수 있는 것으로 보임' : '퇴직연금으로는 살 수 없음'}`;
   const td = $('e-today'); td.textContent = ''; const lv = liveOf(c), mv = todayMv(x);
-  td.append(h('span', '', LIVE ? '오늘 ' : '최근 거래일 '), pill(w), h('span', 'sub', reason(i, w)), lv ? h('span', 'num', `시가 ${won(lv.o)} → 지금 ${won(lv.now)}`) : null, mv != null ? h('b', 'num ' + up(mv), pct(mv, 2)) : null);
+  td.append(...[h('span', '', LIVE ? '오늘 ' : '최근 거래일 '), pill(w), h('span', 'sub', reason(i, w)), lv ? h('span', 'num', `시가 ${won(lv.o)} → 지금 ${won(lv.now)}`) : null, mv != null ? h('b', 'num ' + up(mv), pct(mv, 2)) : null].filter(Boolean));
   { const b = h('button', 'btn', LIVE ? '오늘 하루 보기' : '이날 하루 보기'); b.type = 'button'; b.disabled = LIVE ? !lv : false; b.addEventListener('click', () => { st.date = DAYS[i]; writeHash(); drawEtf(); setTimeout(() => $('e-day').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 300); }); td.append(b); }
   await needK([c]); const R = await sim([c]); if (my !== token) return;
   if (!R || !R.rows.length) { kpis($('e-kpis'), []); $('e-chart').textContent = ''; $('e-csub').textContent = '이 기간에는 이 종목의 자료가 없습니다. 기간을 넓혀 보세요.'; $('e-day').hidden = true; $('e-mgrid').textContent = ''; $('e-days').textContent = ''; return; }
   kpis($('e-kpis'), [['이 방식대로 했다면', man(R.E), `${pct(R.ret, 1)}${R.yr != null ? ` · 1년 환산 ${pct(R.yr, 1)}` : ''}`, up(R.ret), true], ['가장 크게 줄었던 때', pct(R.mdd, 1), ymd(DAYS[R.mddAt]), 'dn'],
     ['산 날', `${R.on.length}일`, `${R.rows.length}거래일 중 · 이익 ${R.on.length ? Math.round(R.win / R.on.length * 100) : 0}%`], ['매일 샀다면', pct(R.cmp.every.ret, 1), man(R.cmp.every.E), up(R.cmp.every.ret)], ['사서 들고 있었다면', pct(R.cmp.hold.ret, 1), man(R.cmp.hold.E), up(R.cmp.hold.ret)],
-    ...(R.unseen != null ? [['처음 보는 기간만', pct((R.unseen / R.S - 1) * 100, 1), '2025년 11월까지 · 앞으로에 더 가까운 값', up(R.unseen - R.S)]] : [])]);
+    ...(R.unseen != null ? [['2025년 11월까지만', pct((R.unseen / R.S - 1) * 100, 1), '예전 조건을 맞추기 전의 기간', up(R.unseen - R.S)]] : [])]);
   $('e-csub').textContent = `숫자 칸과 그림은 모두 ${perLabel()}의 값입니다(기간은 대시보드 · 맨 위 조건과 같이 바뀝니다) · '${RULES[st.rule]}' 방식 · 계좌 ${man(R.S)} · 한 번에 ${Math.round(R.f * 100)}%`;
   etfChart($('e-chart'), R, c);
   // 달별
@@ -1164,7 +1213,7 @@ async function drawDayCard(R, c) {
   } else {
     $('d-h').textContent = `${kday(d)} · ${wordPast(w)}`;
     $('d-say').textContent = (p.traded ? `${p.real ? `9시 1분쯤 ${won(p.buy)}(시가 ${won(p.o0)}보다 ${pct((p.buy / p.o0 - 1) * 100, 2)} 비싸게 잡음)` : `시가 ${won(p.buy)}`}에 ${nf.format(p.sh)}주(${man(p.sh * p.buy)})를 사서 ${p.capped ? `손실 한도 ${won(p.sell)}에 장중에 팔았습니다` : `종가 ${won(p.sell)}에 팔았습니다`}. `
-      : w ? '살 돈이 모자라 사지 못했습니다. ' : `사지 않았습니다. 샀다면 ${tm} ${won(p.buy)}에 ${nf.format(p.sh)}주를 사서 ${p.capped ? '손실 한도' : '종가'} ${won(p.sell)}에 팔아 ${swon(p.pl)}(계좌 대비 ${a != null ? fmt(R.f * p.wv * (a - 0.03)) : '—'})이었습니다. `) + reason(i, w);
+      : w ? '살 돈이 모자라 사지 못했습니다. ' : `사지 않았습니다. 샀다면 ${tm} ${won(p.buy)}에 ${nf.format(p.sh)}주를 사서 ${p.capped ? '손실 한도' : '종가'} ${won(p.sell)}에 팔아 ${swon(p.pl)}(계좌 대비 ${r.before ? fmt(p.pl / r.before * 100) : '—'})이었습니다. `) + reason(i, w);
     kpis($('d-kpis'), [['그날 손익', r.on ? swon(r.pl) : '—', r.on ? `계좌 ${fmt(r.pct)} · 수수료 ${won(r.fee)}${r.tax ? ` · 세금 ${won(r.tax)}` : ''}` : '쉰 날', r.on ? up(r.pl) : ''], ['시가 → 종가', `${won(p.o0)} → ${won(p.cl)}`, a != null ? `낮의 움직임 ${pct(a, 2)}` : '', a != null ? up(a) : ''], ['아침 → 저녁 가진 돈', `${man(r.before)} → ${man(r.eq)}`, '']]);
   }
   if (R.size && p.wv < 0.995) $('d-say').textContent += ` 그 무렵 하루 폭이 평소의 ${(1 / p.wv).toFixed(1)}배라 넣을 돈의 ${Math.round(p.wv * 100)}%만 넣었습니다(출렁임에 맞춤).`;

@@ -1,0 +1,66 @@
+<title>수익 시뮬레이터</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* 계산기 한 장: 위에 조건(전략 · 시작 날짜 · 금액 · 굴리는 방식) → 결과 숫자 → 돈의 변화 → 달마다 → 날마다 */
+  :root {
+    --bg: #f4f6f5; --panel: #ffffff; --fg: #1b2420; --mu: #5e6a64; --line: #d8dfdb; --acc: #0f6f5f; --l1: #008069; --l2: #8a4bb5;
+    --up: #c8372d; --down: #2f62c4; --zone1: rgba(15,111,95,.06); --zone2: rgba(176,106,18,.08); --zone3: rgba(47,98,196,.08); --zone4: rgba(110,118,126,.07);
+    --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    --f-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #121715; --panel: #1a211e; --fg: #e4ebe7; --mu: #9ba7a0; --line: #2d3732; --acc: #3fbfa5; --l1: #22a58a; --l2: #a678de;
+    --up: #ef6b60; --down: #6f9cf0; --zone1: rgba(63,191,165,.08); --zone2: rgba(227,165,77,.10); --zone3: rgba(111,156,240,.10); --zone4: rgba(160,168,176,.09); color-scheme: dark } }
+  :root[data-theme="dark"] {
+    --bg: #121715; --panel: #1a211e; --fg: #e4ebe7; --mu: #9ba7a0; --line: #2d3732; --acc: #3fbfa5; --l1: #22a58a; --l2: #a678de;
+    --up: #ef6b60; --down: #6f9cf0; --zone1: rgba(63,191,165,.08); --zone2: rgba(227,165,77,.10); --zone3: rgba(111,156,240,.10); --zone4: rgba(160,168,176,.09); color-scheme: dark }
+  body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
+  .wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 56px; display: flex; flex-direction: column; gap: 20px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0; }
+  h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  p { margin: 0; max-width: 72ch; }
+  .mu { color: var(--mu); font-size: 13px; }
+  .num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .etf { display: flex; flex-direction: column; gap: 10px; }
+  .quick button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); font-weight: 600; }
+  .form { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; align-items: end; }
+  @media (max-width: 760px) { .form { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .form .wide2 { grid-column: 1 / -1; } .seg { display: flex; width: 100%; } .seg button { flex: 1 1 0; } }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mu); min-width: 0; }
+  select, input { font: inherit; font-size: 15px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; width: 100%; box-sizing: border-box; }
+  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .seg { display: inline-flex; max-width: 100%; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 14px; white-space: normal; line-height: 1.35; border: 0; background: var(--panel); color: var(--fg); padding: 7px 14px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--acc); color: var(--panel); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .wrap > * { min-width: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .tile b { font-family: var(--f-num); font-size: 18px; font-weight: 500; overflow-wrap: anywhere; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .note { border-left: 3px solid var(--acc); padding: 6px 0 6px 12px; font-size: 14px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-family: var(--f-num); font-size: 11px; fill: var(--mu); }
+  .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: pre; box-shadow: 0 4px 14px rgba(0,0,0,.12); z-index: 2; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--mu); }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .tbl { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: var(--mu); font-weight: 600; }
+  .more { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 8px; padding: 6px 12px; cursor: pointer; align-self: flex-start; }
+  .cmt { display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; }
+  .cmp td:first-child, .cmp th:first-child { white-space: normal; word-break: keep-all; min-width: 120px; }
+  .cmp tbody tr:not(.cm) td { border-bottom: 0; padding-bottom: 2px; vertical-align: top; }
+  .cmp tr.cm td { white-space: normal; text-align: left; color: var(--mu); font-size: 13px; padding-top: 0; padding-bottom: 10px; word-break: keep-all; }
+  .cmp tr.on td { background: var(--zone1); }
+  .cmp .lk { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; word-break: keep-all; }
+  .cmp tr.on .lk { font-weight: 600; }
+  .chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin-right: 7px; font-size: 12px; color: var(--fg); white-space: nowrap; }
+  .chip.good { border-color: var(--acc); color: var(--acc); font-weight: 600; }
+</style>

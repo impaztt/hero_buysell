@@ -25,7 +25,7 @@
 퇴직연금 계좌는 이름으로 어림한 퇴직연금 가능 종목만, 주식형은 70%까지, 세금 없음. 남는 돈(1 − 넣는 비율)은 현금 또는 CD금리 ETF(459580, 날마다의 종가 등락, 수수료는 처음 한 번)로 둘 수 있다. 일반 계좌는 인버스를 뺀 모든 ETF, 해외 · 채권 · 원자재 · 기타형은 이익의 15.4%(어림).
 화면의 이름: cal 보정(기본), calcap 보정 + 손실 막기, now 예전 조건. 전의 화면 틀은 web/template_v1.html(탭 여섯 개) · web/template_v2.html(보고서 형식)에 남겨 두었다(만들 때 쓰지 않는다).
 규칙 셋(§4-35): cal 보정(오를 확률 ≥ 그해 기준, 해마다 sim/recal.py가 앞의 해들로 고름), calcap 보정 + 하루 손실 한도, now 예전 조건(0.434 + 힘 비교, 비교용).
-만든 web/out/artifact.html과 data 폴더는 비공개 그림으로 올릴 때 쓴다(본문만 있는 파일).
+만든 web/out/artifact.html과 data 폴더는 비공개 그림으로 올릴 때 쓴다(index.html로 올린다).
 """
 import base64
 import datetime
@@ -230,17 +230,79 @@ SH_KEEP = ("code", "name", "go", "open_tick", "close_tick", "day_ret", "ret_0901
            "shadow_ret", "sim_ret", "diff_ret_pp", "real_slip_pct", "sim_slip_pct", "pnl_krw", "max_drawdown_pct", "problem", "sim_from")
 
 
+SH_TARGETS = (("233740", 1.0), ("229200", 0.7))
+
+
 def _sh_end(path):
     """그림자 매매 기록(jsonl)의 마지막 'end' 줄(그날의 요약). 아직 돌고 있으면 None."""
     end = None
-    for line in open(path, encoding="utf-8"):
+    for line in open(path, encoding="utf-8", errors="replace"):
         if '"kind": "end"' in line:
-            end = json.loads(line)
+            try:
+                end = json.loads(line)
+            except ValueError:                                                  # 죽으면서 쓰다 만 줄
+                pass
     return end
 
 
+def _sh_real(d):
+    """진짜 판정인가. '판정 못 함 → 쉰다'(판정 서버 · 지수 시가 · 옛 자료 · 시가를 받지 못함)는 아니다: 뒤에 진짜 판정이 나오면 그것을 보인다."""
+    r = (d or {}).get("reason") or ""
+    return bool(d) and d.get("go") is not None and not d.get("failed") and "판정 못 함" not in r and "체결이 하나도" not in r
+
+
+def _sh_is_live(tag):
+    """실제 장중 기록의 이름인가: shadow_<날>_live.jsonl(그날 처음 뜬 프로세스) · shadow_<날>_live_<시분초>.jsonl(장중에 죽어 다시 뜬 프로세스)."""
+    return tag == "_live" or (tag.startswith("_live_") and len(tag) == 12 and tag[6:].isdigit())
+
+
+SH_BLOCKED_DROP = ("buy", "buy_t", "sell", "sell_t", "shadow_ret", "diff_ret_pp", "real_slip_pct", "pnl_krw", "max_drawdown_pct")
+
+
 def _sh_rows(e):
-    return [{k: r[k] for k in SH_KEEP if r.get(k) is not None} for r in (e or {}).get("rows", [])]
+    """그날의 종목별 요약. 막혀서 한 주도 사지 않은 가상 매수(수량 0)는 산 날로 세지 않는다(값을 비우고 까닭만 남김)."""
+    out = []
+    for r in (e or {}).get("rows", []):
+        x = {k: r[k] for k in SH_KEEP if r.get(k) is not None}
+        if r.get("blocked") and not r.get("qty"):
+            for k in SH_BLOCKED_DROP:
+                x.pop(k, None)
+            x["blk"] = " · ".join(r["blocked"])
+        out.append(x)
+    return out
+
+
+def _sh_cover(shdir, day, data, codes):
+    """실시간으로 받은 체결 거래량 ÷ 일봉 거래량(%). 원본 기록이나 그날 일봉이 없으면 빈 값."""
+    rec = os.path.join(shdir, "live_record_%s.jsonl" % day)
+    if not os.path.exists(rec):
+        return {}
+    got = {}
+    for line in open(rec, encoding="utf-8", errors="replace"):
+        if '"0B"' not in line:
+            continue
+        try:
+            o = json.loads(line)
+        except ValueError:
+            continue
+        for d in o.get("data") or []:
+            q = (d.get("values") or {}).get("15")
+            if d.get("type") == "0B" and q:
+                c = (d.get("item") or "")[:6]
+                try:
+                    got[c] = got.get(c, 0) + abs(int(q))
+                except ValueError:
+                    pass
+    out = {}
+    for c in codes:
+        p = os.path.join(data, "etf", c + ".csv")
+        if c not in got or not os.path.exists(p):
+            continue
+        for line in open(p, encoding="utf-8"):
+            f = line.strip().split(",")
+            if f[0] == day and len(f) > 5 and float(f[5]) > 0:
+                out[c] = round(got[c] / float(f[5]) * 100, 1)
+    return out
 
 
 def _sh_dec(e):
@@ -248,47 +310,91 @@ def _sh_dec(e):
     return {k: d.get(k) for k in ("go", "reason", "pup2", "gz", "a", "g", "latency_s", "took_ms", "source")} | {"t": (e or {}).get("t_decision")}
 
 
-def _sh_live(path, day, shdir):
-    """장중 기록에서 연결 · 시가 · 판정 · 가상 주문의 흐름을 뽑는다(끝나기 전에도)."""
+SH_VIP = ("한도는", "닿음", "모두 팔고", "넘겨 들고", "다시 적음", "맞추지 못함", "끝내지 못한 주문", "일봉 종가", "적지 못한 알림")   # '손실 한도를 잴 수 없다'(끊길 때마다 나온다)는 넣지 않는다
+SH_VIP_ETC = ("장부 오류", "장부를 끈다", "장부를 열지 못해")       # 장부가 아니라 실시간 프로그램이 적는 알림(alert) 가운데 남길 것: 장부가 꺼진 뒤의 알림 여섯에 밀려 사라졌다(검토 6)
+
+
+def _sh_live(paths, day, shdir):
+    """장중 기록에서 연결 · 시가 · 판정 · 가상 주문의 흐름을 뽑는다(끝나기 전에도). paths: 그날의 기록(하나, 또는 이름순으로 여럿).
+    장중에 죽어 다시 뜬 날에는 기록이 여럿이다(팀 8 검토): 이어서 읽는다. 시가 · 지수 시가는 먼저 본 프로세스의 것, 판정은 먼저 난 진짜 판정
+    (뒤에 뜬 프로세스가 시가 칸으로 다시 한 판정으로 덮지 않는다. '판정 못 함'은 덮는다), 주문 · 알림 · 끊김은 이어 붙이고, 끝났는지와 종목별 요약은
+    마지막 프로세스의 것이다. 앞의 프로세스가 산 날은 partial이다(그날의 온 값은 장 뒤 맞대기가 다시 셈한다): 마지막 프로세스는 앞에서 산 것을 모른다 →
+    그 요약에는 판 기록이 없거나, 있으면 다시 뜬 프로세스가 늦게 또 산 것의 값이다(검토 3 B2)."""
+    paths = [paths] if isinstance(paths, str) else list(paths)
     x = {"day": day, "src": "live", "drops": 0, "first_try": None, "conn": None, "late": None, "opens": {}, "idx": {}, "dec": None, "orders": [], "alerts": [], "last": None}
-    for line in open(path, encoding="utf-8"):
-        r = json.loads(line)
-        k, t = r.get("kind"), r.get("t")
-        if t:
-            x["last"] = t
-        if k == "market_event":
-            ty = r.get("type")
-            if ty == "disconnected":
-                x["drops"] += 1
-                x["first_try"] = x["first_try"] or t
-            elif ty == "connected" and not x["conn"]:
-                x["conn"] = t
-                x["first_try"] = x["first_try"] or t
-        elif k == "late_start":
-            x["late"] = t
-        elif k == "open":
-            x["opens"][r["code"]] = {"t": t, "price": r.get("price"), "src": r.get("source")}
-        elif k == "index_open":
-            x["idx"][r["name"]] = r.get("open")
-        elif k == "decision":
-            x["dec"] = {kk: r.get(kk) for kk in ("go", "reason", "pup2", "gz", "a", "g", "latency_s", "took_ms", "source")} | {"t": t}
-        elif k == "virtual_order":
-            x["orders"].append({kk: r.get(kk) for kk in ("code", "side", "qty", "price_assumed", "allowed", "blocked_by")} | {"t": t})
-        elif k == "alert":
-            x["alerts"].append({"t": t, "msg": r.get("msg")})
-    x["alerts"] = x["alerts"][-6:]
+    gaps, dec_n, dec_real, own, held = [], None, False, {}, set()
+    for n, path in enumerate(paths):
+        first = None
+        for line in open(path, encoding="utf-8", errors="replace"):
+            try:
+                r = json.loads(line)
+            except ValueError:                                                  # 죽으면서 쓰다 만 마지막 줄
+                continue
+            k, t = r.get("kind"), r.get("t")
+            if t:
+                x["last"], first = t, first or t
+            if k == "market_event":
+                ty = r.get("type")
+                if ty == "disconnected":
+                    x["drops"] += 1
+                    x["first_try"] = x["first_try"] or t
+                elif ty == "connected" and not x["conn"]:
+                    x["conn"] = t
+                    x["first_try"] = x["first_try"] or t
+            elif k == "late_start":
+                if not any(m < n for m in own.values()):                        # 앞의 프로세스가 시가를 받았으면 '시가를 놓친 날'이 아니다(다시 뜬 프로세스는 늘 늦게 붙는다)
+                    x["late"] = t
+            elif k == "open":
+                if own.setdefault(("o", r["code"]), n) == n:
+                    x["opens"][r["code"]] = {"t": t, "price": r.get("price"), "src": r.get("source")}
+            elif k == "index_open":
+                if own.setdefault(("i", r["name"]), n) == n:
+                    x["idx"][r["name"]] = r.get("open")
+            elif k == "decision":
+                if dec_n in (None, n) or not dec_real:
+                    x["dec"], dec_n, dec_real = {kk: r.get(kk) for kk in ("go", "reason", "pup2", "gz", "a", "g", "latency_s", "took_ms", "source")} | {"t": t}, n, _sh_real(r)
+            elif k == "virtual_order":
+                x["orders"].append({kk: r.get(kk) for kk in ("code", "side", "qty", "price_assumed", "allowed", "blocked_by")} | {"t": t})
+                if r.get("allowed") and n < len(paths) - 1:
+                    held.add(r.get("code"))
+            elif k in ("alert", "book_alert"):                                  # 장부의 알림(한도 · 체결을 받지 못함)도 같이
+                x["alerts"].append({"t": t, "msg": r.get("msg"), "book": k == "book_alert"})
+            elif k == "gap":
+                gaps.append((r.get("code"), r.get("frm") or t, int(r.get("sec") or 0), bool(r.get("stop"))))
+        if n:
+            x.setdefault("restarts", []).append(first or "%s:%s:%s" % (path[-12:-10], path[-10:-8], path[-8:-6]))
+    # 프로그램의 알림(끊김 · 다시 붙음 등)은 많은 날 수십 개라 마지막 여섯 개만 둔다. 장부의 알림은 남긴다: 아침에 한 번 나오는
+    # '팔았어야 할 날을 넘겨 들고 있음' · '끝 돈을 다시 적음'이 뒤의 알림에 밀려 화면에서 사라졌다(검토 4 a5). 장부 것도 너무 많으면 앞 10 · 뒤 20개만
+    bk = [i for i, al in enumerate(x["alerts"]) if al.pop("book")]
+    etc = [i for i in range(len(x["alerts"])) if i not in set(bk)]
+    vip = [i for i in bk if any(w in (x["alerts"][i].get("msg") or "") for w in SH_VIP)] + [i for i in etc if any(w in (x["alerts"][i].get("msg") or "") for w in SH_VIP_ETC)]   # 잘려도 남기는 알림(한도 · 넘겨 들고 있음 · 다시 적음 · 맞추지 못함): 끊김이 많은 날 가운데에 묻혀 잘렸다(검토 5)
+    keep = set((bk if len(bk) <= 30 else bk[:10] + bk[-20:]) + vip + etc[-6:])
+    x["alerts"] = [al for i, al in enumerate(x["alerts"]) if i in keep]
+    path = paths[-1]
+    base = SH_TARGETS[0][0]                                                     # 끊김은 기준 종목으로 센다(다른 종목도 같은 연결이다)
+    mine = [g for g in gaps if g[0] == base]
+    if mine:
+        x["gap_n"], x["gap_min"], x["gap_max"], x["gap_at"] = len(mine), round(sum(g[2] for g in mine) / 60), max(g[2] for g in mine), mine[0][1]
+        x["gap_stop"] = any(g[3] for g in gaps if g[0] in [c for c, _ in SH_TARGETS])
     e = _sh_end(path)
     x["done"] = e is not None
     if e:
-        x["dec"] = _sh_dec(e) if (e.get("decision") or {}).get("reason") else x["dec"]
+        if (e.get("decision") or {}).get("reason") and (dec_n in (None, len(paths) - 1) or not dec_real):
+            x["dec"] = _sh_dec(e)                                               # 끝 요약의 판정은 마지막 프로세스의 것이다: 앞의 프로세스가 낸 진짜 판정을 덮지 않는다
         x["rows"] = _sh_rows(e)
         x["theme"] = {k: v for k, v in (e.get("theme_eod") or {}).items() if k != "rows"} or None
         x["no_close"], x["halted"] = e.get("no_close"), e.get("halted")
+    if held:                                                                    # 앞의 프로세스가 산 것을 마지막 프로세스는 모른다(판 기록이 없거나, 늦게 또 산 것의 기록이다)
+        x["partial"] = True
     rc = os.path.join(shdir, "shadow_%s_reconcile.jsonl" % day)              # 장 뒤 맞대기(받은 원본을 저장된 판단 값으로 다시)
     if os.path.exists(rc):
         e2 = _sh_end(rc)
         if e2:
             x["dec2"], x["rows2"] = _sh_dec(e2), _sh_rows(e2)
+    if x["done"]:
+        cv = _sh_cover(shdir, day, os.path.dirname(shdir), [c for c, _ in SH_TARGETS])
+        if cv:
+            x["cover"], x["cover_min"] = cv, min(cv.values())
     run = os.path.join(shdir, "run_%s.txt" % day)
     if os.path.exists(run):
         for line in open(run, encoding="utf-8", errors="replace"):
@@ -298,22 +404,55 @@ def _sh_live(path, day, shdir):
     return x
 
 
+def _sh_book(shdir):
+    """가상 계좌 장부(live/book.py, 주문 없음)의 지금 상태를 화면용으로 줄인다. 장부가 없으면 None."""
+    p = os.path.join(shdir, "book_live.json")
+    if not os.path.exists(p):
+        return None
+    try:
+        s = json.load(open(p, encoding="utf-8"))
+        acc = {}
+        for k, a in s["acc"].items():
+            eq = a.get("eq") or []
+            acc[k] = {"cash": round(a["cash"]), "keep": round(a["keep"]), "eq0": round(a.get("eq0") or 0), "n_days": len(eq), "eq": eq[-120:],
+                      "cap0": round(s["cap"]) if s.get("cap") else (round(eq[0][1] / (1 + eq[0][2] / 100)) if eq else round(a.get("eq0") or 0)),
+                      "legs": [{"leg": n, "qty": g["qty"], "buy": round(g["buy"], 2), "mark": g.get("mark"), "day": g["day"]} for n, g in a["legs"].items()],
+                      "trades": a["trades"][-40:], "halted": a.get("halted"), "low": a.get("low"),
+                      "orders": [{"id": i, "side": o["side"], "qty": o.get("filled", o["qty"]), "how": o["how"], "st": o["st"], "px": o.get("px"), "why": o.get("why")} for i, o in a["orders"].items()]}
+        try:                                                            # 멈춤 규칙 알림(알리기만 함, live/alerts.py). 못 만들어도 장부 칸은 그린다
+            from live import alerts
+            watch = alerts.check(s)
+        except Exception:
+            watch = None
+        return {"day": s.get("day"), "start": s.get("start"), "night": s.get("night"), "acc": acc, "watch": watch}
+    except (ValueError, KeyError, TypeError, IndexError, ZeroDivisionError):
+        return {"error": "장부 파일을 읽지 못했습니다"}
+
+
 def build_shadow(out_dir, data="collect/data"):
     """그림자 매매(§4-47) 화면 자료: data/sh.js. 실제 장중 기록(live)과 받아 둔 틱으로 다시 흘려 본 연습(replay)."""
     shdir = os.path.join(data, "shadow")
-    live, rep = [], []
+    live, rep, lat, logs = [], [], [], {}
     if os.path.isdir(shdir):
         for f in sorted(os.listdir(shdir)):
             if not f.startswith("shadow_"):
                 continue
             day, tag = f[7:15], f[15:].replace(".jsonl", "")
-            if tag == "_live":
-                live.append(_sh_live(os.path.join(shdir, f), day, shdir))
+            if _sh_is_live(tag):                                                # 장중에 죽어 다시 뜬 날은 기록이 여럿이다(이름순 = 뜬 순서)
+                logs.setdefault(day, []).append(os.path.join(shdir, f))
             elif tag == "_replay":
                 e = _sh_end(os.path.join(shdir, f))
                 if e:
+                    with open(os.path.join(shdir, f), encoding="utf-8") as fh:
+                        lat.append(json.loads(fh.readline()).get("latency_s"))
                     rep.append({"day": day, "src": "replay", "dec": _sh_dec(e), "rows": _sh_rows(e)})
-    sh = {"made": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "targets": [["233740", 1.0], ["229200", 0.7]], "live": live, "replay": rep, "replay_latency_s": 2}
+    live = [_sh_live(ps, day, shdir) for day, ps in sorted(logs.items())]
+    done = {x["day"] for x in live if x.get("done")}
+    rep = [x for x in rep if x["day"] not in done]                              # 실제로 돈 날은 연습에서 뺀다(같은 날을 두 번 세지 않게)
+    lat = sorted({v for v in lat if v is not None})
+    sh = {"made": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "targets": [list(t) for t in SH_TARGETS], "live": live, "replay": rep,
+          "replay_latency_s": lat[0] if len(lat) == 1 else ("%s ~ %s" % (lat[0], lat[-1]) if lat else None), "gate": {"slip": 0.4, "diff": 0.4},
+          "book": _sh_book(shdir)}
     with open(os.path.join(out_dir, "sh.js"), "w", encoding="utf-8") as f:
         f.write("window.SHADOW=" + json.dumps(sh, ensure_ascii=False, separators=(",", ":")) + ";")
     return len(live), len(rep)
@@ -321,7 +460,16 @@ def build_shadow(out_dir, data="collect/data"):
 
 def write_html():
     body = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
-    open(os.path.join(OUT, "artifact.html"), "w", encoding="utf-8").write(body)
+    # 비공개 그림 서버는 완전한 문서만 받는다(2026-12-22부터). 머리말은 전에 서버가 붙여 주던 것과 같게 둔다.
+    open(os.path.join(OUT, "artifact.html"), "w", encoding="utf-8").write(
+        '<!doctype html><html lang="ko"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+        '<meta name="claude:search" content="국내 ETF를 고른 날 시가에 사서 종가에 파는 방식의 매매 대시보드. '
+        '오늘의 판정, 종목별 과거 손익과 날짜별 기록, 돈으로 돌려 본 결과, 사팔사팔 시험과 그림자 매매 기록을 보여 준다.">'
+        '<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);'
+        'padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}'
+        'body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}'
+        '[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>' + body + "</body></html>")
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(
         '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + body + "</body></html>")
 
