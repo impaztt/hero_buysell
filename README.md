@@ -132,7 +132,9 @@
 **같은 PC에서 Claude 계정만 바꿨을 때**
 
 - 폴더 · 자료 · 키 등록 · 자동 실행은 그대로다(계정이 아니라 PC에 있다). 없어지는 것은 앞 세션의 대화 기억뿐이므로 이 문서 → `CLAUDE.md`의 '바로 다음 할 일' 순서로 읽는다.
-- 저장소 주인의 개인 계정이면 밀린 그림을 올린다: 대시보드(`web/out/artifact.html` + `web/out/data/`), 수익 시뮬레이터(`web/out/sim.html`), 팀 7 · 팀 8 결과(`collect/data/team7/page/index.html` · `collect/data/team8/page/index.html`). 다른 계정이면 올리지 않고 파일로만 둔다.
+- 저장소 주인의 개인 계정이면 밀린 그림을 같은 주소에 다시 올린다. 다른 계정이면 올리지 않고 파일로만 둔다. 날마다 바뀌는 그림은 둘이다: 대시보드(`web/out/artifact.html`을 `index.html`로 + `web/out/data/`의 파일 122개를 `data/`로)와 수익 시뮬레이터(`web/out/sim.html`). 팀 결과(`collect/data/team7/page/index.html` · `collect/data/team8/page/index.html`)는 고쳤을 때만 올린다. 주소는 `CLAUDE.md`의 §4-24 · §4-52 · §4-58 · §4-61 문단에 있다.
+  - **2026-12-24 밤에 넷 다 그날(12-24)까지의 자료로 올려 밀린 것이 없다.** 그 뒤 `./daily.sh`로 페이지를 다시 만들면 대시보드와 시뮬레이터는 그날부터 다시 밀린다.
+  - 대시보드의 자료는 66MiB라 한 번에 올리지 못한다(한 번에 64MiB · 256개까지). `p_*` → `m_*` → 나머지(`index.html` · `core.js` · `sh.js` · `s_*`) 세 번으로 나눠 올리고, 끝나면 올라간 파일의 크기와 sha256을 이 PC의 것과 맞대 본다(`index.html`만 서버가 앞에 기본 모양을 붙여 546바이트 크다).
 
 **다른 PC(또는 자료가 없는 클라우드 세션)에서 받을 때**
 
