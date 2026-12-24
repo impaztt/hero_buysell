@@ -14,6 +14,8 @@ import time
 from kiwoom import KiwoomError, get_client
 from kiwoom.core.errors import RateLimitError
 
+import kiwoom_real
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -24,6 +26,7 @@ def num(s):
 
 def main():
     code = next((a for a in sys.argv[1:] if len(a) == 3 and a.isdigit()), "001")
+    kiwoom_real.need_real()                                             # 모의 서버면 붙지 않는다
     client = get_client()
     rows, cont, key, pages, why = [], None, None, 0, "최대 화면 수"
     while pages < 400:
@@ -49,13 +52,19 @@ def main():
         time.sleep(0.4)
     if not rows:
         sys.exit("받은 분봉이 없습니다: " + why)
-    rows.sort()
     os.makedirs(os.path.join(HERE, "data"), exist_ok=True)
     path = os.path.join(HERE, "data", "kiwoom_idxmin_%s.csv" % code)
-    with open(path, "w", newline="", encoding="utf-8") as f:
+    if os.path.exists(path):                                     # 있던 것과 합친다: 중간에 끊기거나 서버가 옛날 분을 더 주지 않아도 받아 둔 것이 사라지지 않게(2026-12-22 고침)
+        with open(path, encoding="utf-8") as f:
+            have = {r[0]: r for r in list(csv.reader(f))[1:]}
+        have.update({r[0]: r for r in rows})
+        rows = list(have.values())
+    rows.sort(key=lambda r: r[0])
+    with open(path + ".tmp", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["tm", "o", "h", "l", "c", "v"])
         w.writerows(rows)
+    os.replace(path + ".tmp", path)
     days = sorted({r[0][:8] for r in rows})
     print("화면 %d개, 분봉 %d개, %d거래일 (%s ~ %s), 멈춘 이유: %s" % (pages, len(rows), len(days), days[0], days[-1], why))
     print(path)

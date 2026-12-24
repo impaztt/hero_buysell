@@ -15,6 +15,8 @@ import time
 from kiwoom import KiwoomError, get_client
 from kiwoom.core.errors import RateLimitError
 
+import kiwoom_real
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -31,6 +33,7 @@ def main():
         with open(path, encoding="utf-8", newline="") as f:
             old = [(r["tm"], int(r["o"]), int(r["h"]), int(r["l"]), int(r["c"]), int(r["v"])) for r in csv.DictReader(f)]
     last = max((r[0][:8] for r in old), default="")                                        # 이미 받은 마지막 날(그날은 다시 받아 덮어쓴다)
+    kiwoom_real.need_real()                                                                # 모의 서버면 붙지 않는다
     client = get_client()
     rows, cont, key, pages, why = [], None, None, 0, "최대 화면 수"
     while pages < 400:

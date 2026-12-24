@@ -29,6 +29,8 @@ import time
 import urllib.error
 import urllib.request
 
+import kiwoom_real
+
 BASE = "https://api.kiwoom.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data")
@@ -96,6 +98,10 @@ def sdk_fetcher(code):
         return None
     try:
         sel = describe_selection()
+        why = kiwoom_real.refusal(sel.mode)                                 # 모의 서버면 붙지 않는다(모의 키를 등록하면 현재 프로필이 모의로 바뀐다)
+        if why:
+            print("!! " + why, file=sys.stderr, flush=True)
+            sys.exit(3)
         client = get_client()
     except Exception as e:  # noqa: BLE001
         sys.exit("등록된 키움 계좌가 없습니다: %s\n → 터미널에서 직접 kiwoomcli setup 을 실행하세요." % e)
