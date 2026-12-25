@@ -6,7 +6,7 @@
   python3 collect/newinfo.py flow      코스피 · 코스닥 투자자별 순매수(억 원, 네이버, 날마다 한 번 요청) → flow/<지수>.csv
   python3 collect/newinfo.py etfflow   주요 ETF의 외국인 · 기관 · 개인 순매수(주, 네이버) → etfflow/<종목>.csv
   python3 collect/newinfo.py world     해외 지수 · ETF · 선물 일봉과 1시간봉(야후) → world/<이름>.csv · world_hour/<이름>.csv
-이미 받은 것 뒤만 잇거나(flow · etfflow) 통째로 다시 받는다(나머지). 한꺼번에 너무 많이 부르지 않는다(동시 4 ~ 6개).
+이미 받은 것 뒤만 잇거나(flow · etfflow) 통째로 다시 받는다(나머지). flow는 마지막 5일을 늘 다시 받는다(장 끝 직후의 값은 잠정값). 한꺼번에 너무 많이 부르지 않는다(동시 4 ~ 6개).
 투자자별 순매수의 확정값은 장이 끝난 뒤에야 나온다: 그날 판단에는 전날 값까지만 쓴다.
 """
 import csv
@@ -110,13 +110,17 @@ def yahoo(sym, name, kind, interval, span, tz):
 
 
 num = lambda s: int(str(s).replace(",", "").replace("+", "") or 0)
+REFRESH = int(os.environ.get("FLOW_REFRESH", "5"))               # flow: 마지막 며칠을 다시 받는다(0이면 없는 날만)
 
 
 def flow(idx, start):
     p = os.path.join(OUT, "flow", idx + ".csv")
     old = {r[0]: r for r in list(csv.reader(open(p)))[1:]} if os.path.exists(p) else {}
     days = sorted({r["date"] if isinstance(r, dict) else r[0] for r in csv.DictReader(open(os.path.join(DATA, "long", "KOSDAQ.csv")))})
-    want = [d for d in days if d >= start and d not in old]
+    # 없는 날 + 마지막 며칠은 늘 다시 받는다: 장 끝 직후(16시쯤)에 받은 값은 잠정값이라 저녁에 굳은 값과 다르다
+    # (2026-12-23 선물 외국인 −3,911 → −5,017억 원. 팀 9가 찾음). 이어 받기만 하면 잠정값이 그대로 남는다.
+    again = set([d for d in days if d >= start][-REFRESH:]) if REFRESH > 0 else set()
+    want = [d for d in days if d >= start and (d not in old or d in again)]
 
     def one(d):
         try:
