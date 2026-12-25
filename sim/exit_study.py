@@ -67,7 +67,9 @@ def ret(px, sell):
 
 # ---------------------------------------------------------------- 하루의 길
 def hour_paths(code):
-    """{날: [(끝나는 시각, 시, 고, 저, 종)]} — 9시 봉은 '1000'에 끝난다. 마지막 봉(14:00 ~ 종가)은 'close'."""
+    """{날: [(끝나는 시각, 시, 고, 저, 종)]} — 9시 봉은 '1000'에 끝난다. 마지막 봉은 14:00 ~ 15:00('1500')이다.
+    15:00 ~ 15:20은 이 자료에 없다(1분봉이 있는 261일 가운데 241일에서 14시 봉 = 14:00 ~ 14:59로 확인). 그 20분의 손절 · 익절은 못 본다.
+    값은 실제 값이다. 분배금으로 고친 일봉과 섞어 쓰기 전에 align()으로 그날 시가에 맞춘다."""
     p = os.path.join(DATA, "newinfo", "hour", code + ".csv")
     if not os.path.exists(p):
         return {}
@@ -80,7 +82,7 @@ def hour_paths(code):
     out = {}
     for d, B in R.items():
         B.sort()
-        out[d] = [("close" if k == len(B) - 1 else "%02d00" % (int(t[:2]) + 1), o, h, l, c) for k, (t, o, h, l, c) in enumerate(B)]
+        out[d] = [("%02d00" % (int(t[:2]) + 1), o, h, l, c) for (t, o, h, l, c) in B]
     return out
 
 
@@ -101,6 +103,27 @@ def min_paths(code):
         reg = [b for b in B if b[0] < cut]
         nxt = lambda t: "%02d%02d" % divmod(int(t[:2]) * 60 + int(t[2:]) + 1, 60)
         out[d] = (reg[0], [(nxt(t), o, h, l, c, v) for (t, o, h, l, c, v) in reg[1:]])
+    return out
+
+
+def align(paths, G):
+    """하루의 길(실제 값)을 그날 일봉 시가(분배금으로 고친 값)에 맞춘다: 봉마다 × (일봉 시가 ÷ 그날 첫 값).
+    분배금을 주는 ETF는 둘이 0.2 ~ 5.5% 어긋난다(229200 · 233160 · 091160 · 069500. 233740 · 122630은 같다).
+    안 맞추면 산 값(일봉)과 장중 값(실제)의 비가 그만큼 틀려서 시각 매도 · 손절 · 익절이 모두 한쪽으로 치우친다.
+    paths: hour_paths의 {날: [봉]} 또는 min_paths의 {날: (첫 봉, [봉])}. G에 없는 날은 그대로 둔다."""
+    O = {g["d"]: g["o"] for g in G}
+    sc = lambda b, k: (b[0], b[1] * k, b[2] * k, b[3] * k, b[4] * k) + tuple(b[5:])
+    out = {}
+    for d, v in paths.items():
+        if d not in O:
+            out[d] = v
+            continue
+        if isinstance(v, tuple):                                 # (첫 봉, [봉])
+            k = O[d] / v[0][1] if v[0][1] > 0 else 1.0
+            out[d] = (sc(v[0], k), [sc(b, k) for b in v[1]])
+        else:
+            k = O[d] / v[0][1] if v and v[0][1] > 0 else 1.0
+            out[d] = [sc(b, k) for b in v]
     return out
 
 
@@ -516,7 +539,7 @@ def study(code, frac=1.0, account="gen", quiet=False):
         say("  %-26s %4d밤 · 평균 %s%% (t %s) · 오른 밤 %2.0f%% · 가장 나쁜 밤 %s%% · 합 %s%%" % (o["name"], o["n"], f(o["mean"], 6, 3), f(o["t"], 4, 1), 100 * o["up"] / o["n"], f(o["worst"], 6), f(o["sum"], 6, 1)))
 
     # 2) 1시간봉
-    HP = hour_paths(code)
+    HP = align(hour_paths(code), G)
     Gh = [g for g in G if g["d"] in HP]
     if Gh:
         E = evaluate(Gh, HP, rules())
@@ -546,7 +569,7 @@ def study(code, frac=1.0, account="gen", quiet=False):
                 print("  %s  " % row["t"] + "  ".join("%s(%2d,%s)" % (f(c["mean"], 6), c["n"], f(c["t"], 4, 1)) for c in row["cells"]))
 
     # 3) 1분봉
-    MP = min_paths(code)
+    MP = align(min_paths(code), G)
     Gm = [g for g in G if g["d"] in MP]
     if Gm:
         paths = {d: v[1] for d, v in MP.items()}

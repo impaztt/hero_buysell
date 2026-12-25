@@ -175,5 +175,40 @@ class ScalpExit(unittest.TestCase):
             self.assertLessEqual(set(prm), set(m.PARAMS))
 
 
+class Align(unittest.TestCase):
+    """분배금으로 고친 일봉과 실제 값인 장중 봉을 그날 시가에 맞춘다(팀 9가 찾은 어긋남)."""
+
+    def test_hour_bars_are_scaled_to_the_daily_open(self):
+        G = [{"d": "20240105", "o": 9950.0}]
+        P = {"20240105": [("1000", 10000.0, 10100.0, 9900.0, 10050.0), ("1100", 10050.0, 10200.0, 10000.0, 10150.0)], "20240108": [("1000", 1.0, 2.0, 0.5, 1.5)]}
+        A = X.align(P, G)
+        self.assertAlmostEqual(A["20240105"][0][1], 9950.0)
+        self.assertAlmostEqual(A["20240105"][1][4], 10150.0 * 0.995)
+        self.assertEqual(A["20240105"][1][0], "1100")
+        self.assertEqual(A["20240108"], P["20240108"])                   # 산 날이 아니면 그대로
+
+    def test_minute_bars_keep_volume_and_indicators_slot(self):
+        G = [{"d": "20260105", "o": 5000.0}]
+        P = {"20260105": (("0900", 5050.0, 5060.0, 5040.0, 5055.0, 1000.0), [("0902", 5055.0, 5070.0, 5050.0, 5065.0, 300.0)])}
+        first, bars = X.align(P, G)["20260105"]
+        k = 5000.0 / 5050.0
+        self.assertAlmostEqual(first[1], 5000.0)
+        self.assertAlmostEqual(bars[0][2], 5070.0 * k)
+        self.assertEqual((first[5], bars[0][5]), (1000.0, 300.0))        # 거래량은 그대로
+
+    def test_same_open_changes_nothing(self):
+        G = [{"d": "20240105", "o": 10000.0}]
+        P = {"20240105": [("1000", 10000.0, 10100.0, 9900.0, 10050.0)]}
+        self.assertEqual(X.align(P, G)["20240105"][0], ("1000", 10000.0, 10100.0, 9900.0, 10050.0))
+
+    def test_unaligned_bars_would_bias_a_time_sale(self):
+        # 실제 값이 일봉보다 0.5% 높게 적혀 있으면 '11시에 판다'가 그만큼 좋아 보인다. 맞추면 사라진다.
+        g = {"d": "20240105", "o": 10000.0}
+        raw = {"20240105": [("1000", 10050.0, 10050.0, 10050.0, 10050.0), ("1100", 10050.0, 10050.0, 10050.0, 10050.0)]}
+        sell_raw = X.sim_exit({"at": "1100"}, 10000.0, 2.0, 5, raw["20240105"], 10000.0)[0]
+        sell_fix = X.sim_exit({"at": "1100"}, 10000.0, 2.0, 5, X.align(raw, [g])["20240105"], 10000.0)[0]
+        self.assertAlmostEqual(sell_raw - sell_fix, 50.0)
+
+
 if __name__ == "__main__":
     unittest.main()
