@@ -83,6 +83,11 @@ step "새 자리 지켜보기(§4-54, 2026-12-22 뒤의 새 날만 · 주문 없
 python3 -m sim.newseat | tail -14
 python3 -m live.alerts            # 멈춤 규칙 알림(가상 장부의 고점 대비 · 낮 거래 누적 검사). 알리기만 한다(§4-59)
 
+if [ -e collect/data/shadow/mock_state.json ]; then
+  step "모의 주문 맞대기(§4-66, 모의 서버에 낸 주문 대 가상 장부 · 읽기만 · 손익은 실제 수수료로 다시 셈)"
+  python3 -m live.mock report || true
+fi
+
 step "9시 전 예상체결가의 오차와 실제 9시 1분 비용(§4-60, 20일 쌓아 R8 · R9를 가림 · 주문 없음)"
 PYTHONPATH=. uv run --quiet --with numpy==2.5.5 --with scikit-learn==1.10.0 python -W ignore -m sim.preopen_err --judge | tail -24 | cut -c1-200
 
