@@ -104,10 +104,12 @@ class Kit(unittest.TestCase):
         self.assertLess(s.index("$(pmset -g batt", a) - a, 400)                   # 알림 글 안의 pmset은 그 갈림 안에 있다
 
     def test_scripts_parse(self):
-        for f in ("setup_server.sh", "daily_server.sh", "push_data.sh", "pull_results.sh"):
+        for f in ("setup_server.sh", "daily_server.sh", "push_data.sh", "pull_results.sh", "mock.sh"):
             p = os.path.join(ROOT, "cloud", f)
             self.assertTrue(os.access(p, os.X_OK), f)
             self.assertEqual(subprocess.run(["bash", "-n", p], capture_output=True).returncode, 0, f)
+        for f in ("mock_env.sh", "run_mock.sh"):
+            self.assertEqual(subprocess.run(["bash", "-n", os.path.join(ROOT, "live", f)], capture_output=True).returncode, 0, f)
 
     def test_units_render(self):
         units = ("hero-shadow.service", "hero-shadow.timer", "hero-daily.service", "hero-daily.timer")
@@ -126,6 +128,87 @@ class Kit(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(ROOT, target)), target)
         self.assertIn("08:35:00", read("cloud", "systemd", "hero-shadow.timer"))
         self.assertNotIn("Restart=", read("cloud", "systemd", "hero-shadow.service").split("#")[0])   # 다시 띄우기는 스크립트의 일
+
+    def test_mock_units_never_see_the_real_key_file(self):
+        code = lambda t: "\n".join(line.split("#")[0] for line in t.splitlines())
+        svc = read("cloud", "systemd", "hero-mock.service").replace("@USER@", "u").replace("@ROOT@", "/r").replace("@HOME@", "/h")
+        tmr = read("cloud", "systemd", "hero-mock.timer")
+        self.assertNotRegex(svc, r"@[A-Z]+@")
+        self.assertNotIn("EnvironmentFile", code(svc))                            # 키는 스크립트가 모의 전용 파일에서 모의용 이름만 꺼낸다
+        self.assertNotRegex(code(svc), r"kiwoom\.env\b")                          # 실전 키 파일은 이 서비스가 읽지 않는다
+        self.assertIn("ConditionPathExists=/h/.config/hero_buysell/kiwoom_demo.env", svc)   # 모의 전용 키 파일이 없으면 뜨지 않는다
+        self.assertIn("ExecStart=/bin/bash /r/live/run_mock.sh", svc)
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "live", "run_mock.sh")))
+        self.assertNotIn("Restart=", code(svc))
+        self.assertIn("Environment=TZ=Asia/Seoul", svc)
+        self.assertRegex(tmr, r"OnCalendar=Mon\.\.Fri \*-\*-\* 08:40:00 Asia/Seoul")     # 그림자 매매(08:35) 뒤
+        self.assertIn("WantedBy=timers.target", tmr)
+
+    def test_mock_timer_is_a_separate_opt_in(self):
+        setup = read("cloud", "setup_server.sh")
+        units = re.search(r'(?m)^UNITS="([^"]*)"', setup).group(1)
+        self.assertNotIn("hero-mock", units)                                      # --install은 모의 주문기를 등록하지 않는다
+        self.assertEqual(re.search(r'(?m)^MOCK_UNITS="([^"]*)"', setup).group(1), "hero-mock.service hero-mock.timer")
+        a = setup.index('if [ "${1:-}" = "--install" ]; then')
+        block = setup[a:setup.index("\nelse", a)]
+        self.assertNotIn("MOCK_UNITS", block)
+        self.assertNotIn("hero-mock.timer", block)
+        a = setup.index('if [ "${1:-}" = "--install-mock" ]; then')
+        block = setup[a:setup.index("\nfi\n", a)]
+        self.assertIn("kiwoom_demo.env", block)                                   # 모의 전용 키 파일이 있고 남이 못 읽을 때만 등록한다
+        self.assertIn('cut -c5-10)" = "------"', block)
+        self.assertIn("enable --now hero-mock.timer", block)
+        self.assertNotIn("hero-shadow.timer hero-daily.timer", block)
+        self.assertLess(a, setup.index('echo "== 1. 도구"'))                       # 도구 설치로 넘어가지 않고 끝난다
+        self.assertIn("exit 0", block)
+        rm = setup[setup.index('if [ "${1:-}" = "--remove" ]; then'):setup.index('if [ "${1:-}" = "--remove-mock" ]; then')]
+        self.assertIn("hero-mock.timer", rm)                                      # 모두 지울 때는 모의 주문기 것도 같이
+
+    def hand(self, text=None, mode=0o600, args=("check",)):
+        """cloud/mock.sh를 가짜 uvx로 돌린다 → (끝난 값, 가짜 uvx가 본 것 또는 None, 출력). 키움에 붙지 않는다."""
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        os.makedirs(os.path.join(t.name, ".local", "bin"))
+        seen = os.path.join(t.name, "seen.json")
+        fake = os.path.join(t.name, ".local", "bin", "uvx")
+        with open(fake, "w") as f:
+            f.write("#!/bin/bash\n/usr/bin/python3 -c 'import json, os, sys; json.dump({\"args\": sys.argv[1:], \"env\": dict(os.environ)}, open(sys.argv[1], \"w\"))' %s \"$@\"\n" % seen)
+        os.chmod(fake, 0o755)
+        key = os.path.join(t.name, "kiwoom_demo.env")
+        if text is not None:
+            with open(key, "w") as f:
+                f.write(text)
+            os.chmod(key, mode)
+        env = {"HOME": t.name, "PATH": "/usr/bin:/bin", "MOCK_ENV_FILE": key, "APP_KEY": "real-9999", "APP_SECRET": "real-8888", "KIWOOM_PROFILE": "r", "KIWOOM_MODE": "real"}
+        r = subprocess.run(["bash", os.path.join(ROOT, "cloud", "mock.sh")] + list(args), env=env, capture_output=True, text=True)
+        return r.returncode, (json.load(open(seen)) if os.path.exists(seen) else None), r.stdout + r.stderr
+
+    def test_hand_commands_run_with_demo_keys_only(self):
+        rc, seen, out = self.hand("KIWOOM_MODE=demo\nAPP_KEY_MOCK=km-1111\nAPP_SECRET_MOCK=sm-2222\n", args=("probe", "--fill"))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(seen["args"][1:], ["--from", "kwcli", "python", "-m", "live.mock", "probe", "--fill"])
+        e = seen["env"]
+        self.assertEqual((e["MOCK_KEYS"], e["KIWOOM_MODE"], e["APP_KEY_MOCK"], e["APP_SECRET_MOCK"]), ("env", "demo", "km-1111", "sm-2222"))
+        for k in ("APP_KEY", "APP_SECRET", "KIWOOM_PROFILE"):
+            self.assertNotIn(k, e)                                                # 실전 키 이름은 주문기의 프로세스에 넘어가지 않는다
+        self.assertNotIn("km-1111", out)
+        self.assertNotIn("sm-2222", out)                                          # 값은 화면에 찍히지 않는다
+
+    def test_hand_commands_refuse_without_a_good_key_file(self):
+        for text, mode in ((None, 0o600), ("KIWOOM_MODE=demo\nAPP_KEY_MOCK=km-1111\nAPP_SECRET_MOCK=sm-2222\n", 0o644),
+                           ("KIWOOM_MODE=demo\nAPP_KEY_MOCK=km-1111\nAPP_SECRET_MOCK=sm-2222\nAPP_KEY=real-9999\n", 0o600)):
+            rc, seen, out = self.hand(text, mode)
+            self.assertEqual(rc, 3, out)
+            self.assertIsNone(seen, out)                                          # 주문기를 띄우지 않는다
+            self.assertNotIn("real-9999", out)
+
+    def test_demo_key_template_has_no_values_and_no_real_names(self):
+        ex = read("cloud", "kiwoom_demo.env.example")
+        self.assertRegex(ex, r"(?m)^KIWOOM_MODE=demo$")
+        for k in ("APP_KEY_MOCK", "APP_SECRET_MOCK"):
+            self.assertRegex(ex, r"(?m)^%s=$" % k)                                # 틀에는 값이 없다
+        self.assertNotRegex(ex, r"(?m)^\s*(APP_KEY|APP_SECRET)\s*=")              # 실전 키 이름의 줄이 없다
+        self.assertNotRegex(read("cloud", "kiwoom.env.example"), r"(?m)^APP_KEY_MOCK=")   # 실전 키 파일의 틀에는 모의 키 줄이 없다(둘을 따로 둔다)
 
     def test_no_key_values_and_keys_not_synced(self):
         ex = read("cloud", "kiwoom.env.example")

@@ -2,7 +2,9 @@
 # 리눅스 서버(우분투 22.04 · 24.04)에서 사용자가 돌린다: 도구 → 시간대 → 파이썬 패키지 → 시험 → 자동 실행 등록 파일.
 #   cloud/setup_server.sh            도구 · 시간대 · 패키지 · 시험까지. 등록 파일은 cloud/out/ 에 만들기만 한다
 #   cloud/setup_server.sh --install  위에 더해 systemd에 등록하고 타이머를 켠다(평일 08:35 그림자 매매 · 15:50 장 뒤 묶음). 주문은 없다
-#   cloud/setup_server.sh --remove   타이머를 끄고 등록을 지운다
+#   cloud/setup_server.sh --remove   타이머를 끄고 등록을 지운다(모의 주문기 것도 같이)
+#   cloud/setup_server.sh --install-mock   모의 주문기(키움 모의투자 서버 전용)를 평일 08:40에 띄우는 타이머만 등록한다. --install과 따로다(저절로 같이 등록되지 않는다)
+#   cloud/setup_server.sh --remove-mock    모의 주문기 타이머만 끄고 지운다
 # 키는 다루지 않는다: 키움 키는 사용자가 이 서버의 터미널에서 직접 넣는다(cloud/README.md 3번).
 # 2026-12-25에 만들었고 리눅스에서 아직 돌려 보지 않았다. 처음 돌릴 때 나오는 오류는 그대로 알려 주면 고친다.
 set -eu
@@ -10,11 +12,31 @@ set -eu
 cd "$(dirname "$0")/.."
 ROOT=$(pwd); U=$(id -un); H=$HOME; OUT=cloud/out
 UNITS="hero-shadow.service hero-shadow.timer hero-daily.service hero-daily.timer"
+MOCK_UNITS="hero-mock.service hero-mock.timer"                    # 모의 주문기: --install-mock으로만 등록한다
 if [ "${1:-}" = "--remove" ]; then
-  sudo systemctl disable --now hero-shadow.timer hero-daily.timer 2> /dev/null || true
-  for u in $UNITS; do sudo rm -f "/etc/systemd/system/$u"; done
+  sudo systemctl disable --now hero-shadow.timer hero-daily.timer hero-mock.timer 2> /dev/null || true
+  for u in $UNITS $MOCK_UNITS; do sudo rm -f "/etc/systemd/system/$u"; done
   sudo systemctl daemon-reload
-  echo "등록을 지웠다(돌고 있는 그림자 매매가 있으면: sudo systemctl stop hero-shadow.service)"; exit 0
+  echo "등록을 지웠다(돌고 있는 것이 있으면: sudo systemctl stop hero-shadow.service hero-mock.service)"; exit 0
+fi
+if [ "${1:-}" = "--remove-mock" ]; then
+  sudo systemctl disable --now hero-mock.timer 2> /dev/null || true
+  for u in $MOCK_UNITS; do sudo rm -f "/etc/systemd/system/$u"; done
+  sudo systemctl daemon-reload
+  echo "모의 주문기 등록을 지웠다(돌고 있으면: sudo systemctl stop hero-mock.service · 모의 계좌에 든 것은 cloud/mock.sh flatten)"; exit 0
+fi
+if [ "${1:-}" = "--install-mock" ]; then
+  F="$H/.config/hero_buysell/kiwoom_demo.env"                     # 값은 읽지 않는다: 있는지와 권한만 본다
+  [ -f "$F" ] || { echo "모의 전용 키 파일이 없다: $F (cloud/README.md '모의 주문기')"; exit 1; }
+  [ "$(ls -ld "$F" | cut -c5-10)" = "------" ] || { echo "다른 계정이 읽을 수 있다: chmod 600 $F"; exit 1; }
+  [ -f /etc/systemd/system/hero-shadow.timer ] || echo "!! 그림자 매매 타이머가 등록돼 있지 않다 — 모의 주문기는 그림자 매매가 쓰는 장부를 따라 낸다(cloud/setup_server.sh --install 이 먼저다)"
+  mkdir -p "$OUT"
+  for u in $MOCK_UNITS; do sed -e "s|@USER@|$U|g" -e "s|@ROOT@|$ROOT|g" -e "s|@HOME@|$H|g" "cloud/systemd/$u" > "$OUT/$u"; sudo cp "$OUT/$u" /etc/systemd/system/; done
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now hero-mock.timer
+  systemctl list-timers 'hero-*' --no-pager || true
+  echo "모의 주문기를 등록함(평일 08:40, 키움 모의투자 서버 전용). 끄기: cloud/setup_server.sh --remove-mock · 비상 멈춤: touch collect/data/shadow/MOCK_OFF"
+  exit 0
 fi
 echo "== 1. 도구"
 sudo apt-get update -qq
@@ -36,13 +58,14 @@ echo "== 5. 시험(받아 둔 자료가 없어도 돈다, 몇 분). 맥을 흉�
 python3 -W ignore -m unittest discover -s tests 2>&1 | tail -4 || true
 echo "== 6. 자동 실행 등록 파일 → $OUT/"
 mkdir -p "$OUT" collect/data/shadow
-for u in $UNITS; do sed -e "s|@USER@|$U|g" -e "s|@ROOT@|$ROOT|g" -e "s|@HOME@|$H|g" "cloud/systemd/$u" > "$OUT/$u"; done
+for u in $UNITS $MOCK_UNITS; do sed -e "s|@USER@|$U|g" -e "s|@ROOT@|$ROOT|g" -e "s|@HOME@|$H|g" "cloud/systemd/$u" > "$OUT/$u"; done
 if [ "${1:-}" = "--install" ]; then
   for u in $UNITS; do sudo cp "$OUT/$u" /etc/systemd/system/; done
   sudo systemctl daemon-reload
   sudo systemctl enable --now hero-shadow.timer hero-daily.timer
   systemctl list-timers 'hero-*' --no-pager || true
   echo "등록함. 노트북의 자동 실행은 꺼 두어야 한다(실시간 연결은 키 하나에 하나): 노트북에서 touch collect/data/shadow/OFF"
+  echo "모의 주문기는 같이 등록되지 않았다. 모의 전용 키 파일을 두고 cloud/mock.sh check 가 된 뒤에: cloud/setup_server.sh --install-mock"
 else
   echo "등록은 하지 않았다. 키 등록 · 자료 옮기기 · 연결 시험(cloud/README.md 3 ~ 5번) 뒤에: cloud/setup_server.sh --install"
 fi

@@ -1136,6 +1136,176 @@ class Shapes(unittest.TestCase):
             MK.connect({})
 
 
+class KeyFile(unittest.TestCase):
+    """키 저장소가 없는 서버: 모의 전용 키 파일로 뜨는 길(MOCK_KEYS=env). 실전 키 이름이 보이면 뜨지 않는다. 값은 읽지도 찍지도 않는다."""
+
+    GOOD = {"MOCK_KEYS": "env", "KIWOOM_MODE": "demo", "APP_KEY_MOCK": "km-1111", "APP_SECRET_MOCK": "sm-2222"}
+
+    def sdk(self, describe=None, client=None, get=None):
+        """가짜 SDK. 부른 것을 self.asked에 적는다. 등록(프로필)을 읽으면 그것도 적힌다."""
+        import sys
+        import types
+        self.asked = []
+        k, core, auth = types.ModuleType("kiwoom"), types.ModuleType("kiwoom.core"), types.ModuleType("kiwoom.core.auth")
+        k.load_profiles = lambda: self.asked.append(("profiles",)) or {"r": types.SimpleNamespace(mode="real"), "m": types.SimpleNamespace(mode="demo")}
+        k.describe_selection = describe or (lambda mode=None, *, profile=None: self.asked.append(("describe", mode, profile)) or types.SimpleNamespace(mode="demo", uses_profile=False))
+        k.get_client = get or (lambda mode=None, *, profile=None: self.asked.append(("client", mode, profile)) or (client or Client("demo")))
+        auth.get_base_url = lambda mode: MK.MOCK_URL if mode == "demo" else "https://example.invalid"
+        k.core, core.auth = core, auth
+        old = {n: sys.modules.get(n) for n in ("kiwoom", "kiwoom.core", "kiwoom.core.auth")}
+        sys.modules.update({"kiwoom": k, "kiwoom.core": core, "kiwoom.core.auth": auth})
+
+        def undo():
+            for n, v in old.items():
+                if v is None:
+                    sys.modules.pop(n, None)
+                else:
+                    sys.modules[n] = v
+        self.addCleanup(undo)
+
+    def test_connects_as_demo_without_touching_registrations(self):
+        self.sdk()
+        self.assertIsInstance(MK.connect(dict(self.GOOD)), MK.Broker)
+        self.assertEqual(self.asked, [("describe", "demo", None), ("client", "demo", None)])   # mode를 demo로 못박고, 등록(프로필)은 읽지도 고르지도 않는다
+
+    def test_refuses_before_the_sdk_when_real_key_names_are_present(self):
+        for name in ("APP_KEY", "APP_SECRET"):
+            self.sdk()
+            with self.assertRaises(MK.NotDemo) as c:
+                MK.connect(dict(self.GOOD, **{name: "real-9999"}))
+            self.assertEqual(self.asked, [], name)                         # SDK를 부르기 전에 그만둔다
+            self.assertNotIn("real-9999", str(c.exception))                # 값은 글에 넣지 않는다
+            self.assertIn("실전 키 이름", str(c.exception))
+
+    def test_refuses_when_the_file_is_not_a_demo_file(self):
+        bad = [dict(self.GOOD, KIWOOM_MODE="real"), dict(self.GOOD, KIWOOM_MODE=""), dict(self.GOOD, KIWOOM_MODE="DEMO"), dict(self.GOOD, KIWOOM_MODE=" demo"),
+               dict(self.GOOD, APP_KEY_MOCK=""), dict(self.GOOD, APP_SECRET_MOCK=""), {k: v for k, v in self.GOOD.items() if k != "APP_KEY_MOCK"},
+               {k: v for k, v in self.GOOD.items() if k != "KIWOOM_MODE"}, dict(self.GOOD, KIWOOM_PROFILE="m"), dict(self.GOOD, MOCK_PROFILE="m")]
+        for env in bad:
+            self.sdk()
+            with self.assertRaises(MK.NotDemo) as c:
+                MK.connect(env)
+            self.assertEqual(self.asked, [], env)
+            for secret in ("km-1111", "sm-2222"):
+                self.assertNotIn(secret, str(c.exception))
+
+    def test_refuses_when_the_sdk_resolves_something_else(self):
+        import types
+        for sel in (types.SimpleNamespace(mode="real", uses_profile=False), types.SimpleNamespace(mode="demo", uses_profile=True)):
+            self.sdk(describe=lambda mode=None, *, profile=None, sel=sel: sel)
+            with self.assertRaises(MK.NotDemo):
+                MK.connect(dict(self.GOOD))
+            self.assertEqual(self.asked, [])                               # 클라이언트를 만들기 전에 그만둔다
+
+    def test_refuses_when_the_client_turns_out_real(self):
+        c = Client("real")
+        self.sdk(client=c)
+        with self.assertRaises(MK.NotDemo):
+            MK.connect(dict(self.GOOD))
+        self.assertEqual(c.sent, [])
+
+    def test_sdk_errors_become_notdemo_without_values(self):
+        def boom(mode=None, *, profile=None):
+            raise RuntimeError("km-1111 자격 증명을 찾지 못함")
+        self.sdk(get=boom)
+        with self.assertRaises(MK.NotDemo) as c:                           # 끝난 값 3으로 끝나게(스크립트가 다시 띄우지 않는다)
+            MK.connect(dict(self.GOOD))
+        self.assertNotIn("km-1111", str(c.exception))                      # SDK 오류의 글은 옮기지 않는다(이름만)
+
+    def test_without_the_switch_the_registration_path_is_unchanged(self):
+        env = {k: v for k, v in self.GOOD.items() if k != "MOCK_KEYS"}
+        for e in (env, dict(env, MOCK_KEYS="1"), dict(env, MOCK_KEYS="ENV"), dict(env, APP_KEY="real-9999")):
+            self.sdk()
+            self.assertIsInstance(MK.connect(e), MK.Broker)
+            self.assertEqual(self.asked, [("profiles",), ("describe", None, "m"), ("client", None, "m")], e)   # 키체인의 모의 등록 이름으로만
+        self.assertEqual(MK.env_keys({}), (False, None))
+        self.assertEqual(MK.env_keys(dict(self.GOOD)), (True, None))
+
+    def test_no_real_key_name_is_ever_read_by_the_env_path(self):
+        src = open(MK.__file__, encoding="utf-8").read()
+        self.assertEqual(MK.ENV_DEMO, ("APP_KEY_MOCK", "APP_SECRET_MOCK"))
+        self.assertNotIn('get_client("real"', src)
+        self.assertNotIn("get_client('real'", src)
+        self.assertNotIn('describe_selection("real"', src)
+
+    # ---- 키 파일을 읽는 스크립트(live/mock_env.sh)
+    def load(self, text=None, mode=0o600, pre=None, name="kiwoom_demo.env"):
+        """임시 폴더의 키 파일로 mock_env를 돌려 (돌려준 값, 그 뒤의 환경 {이름: 값}, 까닭)을 낸다."""
+        import subprocess
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        path = os.path.join(t.name, name)
+        if text is not None:
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+            os.chmod(path, mode)
+        env = dict({"PATH": "/usr/bin:/bin", "HOME": t.name, "MOCK_ENV_FILE": path}, **(pre or {}))
+        r = subprocess.run(["bash", "-c", '. live/mock_env.sh; mock_env; rc=$?; echo "rc=$rc"; echo "why=$MOCK_ENV_WHY"; env'], cwd=root, env=env, capture_output=True)
+        out = dict(line.split("=", 1) for line in r.stdout.decode("utf-8").split("\n") if "=" in line)   # text=True · splitlines는 줄 끝의 CR을 가린다
+        return int(out["rc"]), out, out.get("why", "")
+
+    FILE = "# 모의 전용\nKIWOOM_MODE=demo\nAPP_KEY_MOCK=km-1111\nAPP_SECRET_MOCK=sm=22=22\nOTHER=1\n"
+    REAL = {"APP_KEY": "real-9999", "APP_SECRET": "real-8888", "KIWOOM_PROFILE": "r", "KIWOOM_MODE": "real", "KIWOOM_ACCESS_TOKEN": "tok"}
+
+    def test_loader_without_a_file_touches_nothing(self):
+        rc, env, _ = self.load(pre=dict(self.REAL))
+        self.assertEqual(rc, 0)
+        self.assertNotIn("MOCK_KEYS", env)                                 # 맥: 키체인의 모의 등록으로 뜬다
+        self.assertEqual({k: env.get(k) for k in self.REAL}, self.REAL)
+
+    def test_loader_exports_only_the_demo_names_and_drops_the_real_ones(self):
+        rc, env, _ = self.load(self.FILE, pre=dict(self.REAL))
+        self.assertEqual(rc, 0)
+        self.assertEqual((env["MOCK_KEYS"], env["KIWOOM_MODE"], env["APP_KEY_MOCK"], env["APP_SECRET_MOCK"]), ("env", "demo", "km-1111", "sm=22=22"))
+        for k in ("APP_KEY", "APP_SECRET", "KIWOOM_PROFILE", "KIWOOM_ACCESS_TOKEN", "OTHER"):
+            self.assertNotIn(k, env)                                       # 실전 키 이름 · 등록 이름 · 파일의 다른 줄은 넘어가지 않는다
+        self.assertEqual(MK.env_keys(env), (True, None))                   # 주문기가 받아들이는 꼴이다
+
+    def test_loader_handles_crlf_and_a_missing_last_newline(self):
+        rc, env, _ = self.load("KIWOOM_MODE=demo\r\nAPP_KEY_MOCK=km-1111\r\nAPP_SECRET_MOCK=sm-2222")
+        self.assertEqual((rc, env["KIWOOM_MODE"], env["APP_KEY_MOCK"], env["APP_SECRET_MOCK"]), (0, "demo", "km-1111", "sm-2222"))
+
+    def test_loader_refuses_a_file_others_can_read(self):
+        for mode in (0o644, 0o640, 0o604, 0o660):
+            rc, env, why = self.load(self.FILE, mode=mode, pre=dict(self.REAL))
+            self.assertEqual(rc, 3, oct(mode))
+            self.assertIn("chmod 600", why)
+            for k in ("MOCK_KEYS", "APP_KEY_MOCK", "APP_SECRET_MOCK", "APP_KEY", "APP_SECRET"):
+                self.assertNotIn(k, env, oct(mode))                        # 아무 키도 내보내지 않는다
+
+    def test_loader_refuses_a_file_with_real_key_names(self):
+        for line in ("APP_KEY=real-9999", "APP_SECRET=real-8888", "export APP_KEY=real-9999", "  APP_KEY = real-9999"):
+            rc, env, why = self.load(self.FILE + line + "\n")
+            self.assertEqual(rc, 3, line)
+            self.assertIn("실전 키 이름", why)
+            self.assertNotIn("real-", why)
+            for k in ("MOCK_KEYS", "APP_KEY_MOCK", "APP_SECRET_MOCK", "APP_KEY", "APP_SECRET"):
+                self.assertNotIn(k, env, line)
+
+    def test_loader_output_is_refused_by_the_sender_when_incomplete(self):
+        rc, env, _ = self.load("KIWOOM_MODE=real\nAPP_KEY_MOCK=km-1111\nAPP_SECRET_MOCK=sm-2222\n")
+        self.assertEqual(rc, 0)
+        self.assertIsNotNone(MK.env_keys(env)[1])                          # 파일이 demo가 아니면 주문기가 뜨지 않는다
+        rc, env, _ = self.load("KIWOOM_MODE=demo\nAPP_KEY_MOCK =km-1111\nAPP_SECRET_MOCK=sm-2222\n")
+        self.assertIsNotNone(MK.env_keys(env)[1])                          # 등호 앞의 빈칸: 그 줄은 읽히지 않는다 → 뜨지 않는다
+
+    def test_launchers_load_the_key_file_before_starting(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        run = open(os.path.join(root, "live", "run_mock.sh"), encoding="utf-8").read()
+        a, b, c = run.index(". live/mock_env.sh"), run.index("mock_env || {"), run.index("uvx --from kwcli python -m live.mock run")
+        self.assertLess(a, b)
+        self.assertLess(b, c)                                              # 주문기를 띄우기 전에 읽고, 잘못된 파일이면 띄우지 않는다
+        self.assertIn("exit 3", run[b:run.index("\n", b)])
+        self.assertNotRegex(run, r"kiwoom\.env\b")                         # 실전 키 파일은 읽지 않는다
+        hand = open(os.path.join(root, "cloud", "mock.sh"), encoding="utf-8").read()
+        a, b, c = hand.index(". live/mock_env.sh"), hand.index("mock_env || {"), hand.index("exec uvx --from kwcli python -m live.mock")
+        self.assertLess(a, b)
+        self.assertLess(b, c)
+        self.assertIn('[ "${MOCK_KEYS:-}" = env ] || {', hand)             # 서버용 손 명령은 키 파일이 없으면 돌지 않는다
+        self.assertNotRegex(hand.replace("kiwoom_demo.env", ""), r"kiwoom\.env\b")
+
+
 class Loop(Base):
     """run 명령의 도는 틀: 시계를 손으로 돌리며 하루를 끝까지."""
 

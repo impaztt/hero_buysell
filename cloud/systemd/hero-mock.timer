@@ -1,0 +1,11 @@
+[Unit]
+Description=hero_buysell 모의 주문기 — 평일 08:40(서울), 모의투자 서버 전용
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 08:40:00 Asia/Seoul
+# 서버가 08:40에 꺼져 있었으면 켜진 직후에 띄운다(늦게 뜨면 지나간 매수는 내지 않고, 15:40 뒤에는 스스로 끝난다)
+Persistent=true
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

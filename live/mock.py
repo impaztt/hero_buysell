@@ -3,6 +3,8 @@
 
 실전 서버로는 주문이 나가지 않는다. 이 파일에는 실전으로 보내는 길이 없다.
   · 키움에 등록한 것 가운데 mode가 demo인 등록(프로필)으로만 뜬다. 지금 고른 등록(현재 프로필)은 건드리지 않는다 — 그림자 매매는 실전 등록 그대로 돈다.
+  · 키 저장소가 없는 서버에서는 모의 전용 키 파일로 뜬다(MOCK_KEYS=env, cloud/README.md): 그 파일에는 모의 키 이름(APP_KEY_MOCK · APP_SECRET_MOCK)만 있고,
+    실전 키 이름(APP_KEY · APP_SECRET)이 이 프로세스에 보이면 뜨지 않는다. 그렇게 뜬 뒤에도 아래의 확인은 똑같이 한다.
   · 무엇이든 보내기 직전마다 그 등록의 mode(demo)와 서버 주소(https://mockapi.kiwoom.com)를 다시 본다(Broker._guard). 하나라도 다르면 보내지 않고 끝낸다.
   · 모의 키는 실전 서버에서 거절된다(키움 8030 · 8031): 둘째 방어.
   · 실전 주문은 docs/handoff.md §8 ③대로 사용자의 승인과 손실 한도가 들어간 뒤 따로 만든다. 여기에 실전 예외를 덧붙이지 않는다.
@@ -181,15 +183,49 @@ def demo_profile(profiles, want=None):
     return demos[0], None
 
 
+ENV_DEMO = ("APP_KEY_MOCK", "APP_SECRET_MOCK")     # 키움 도구가 모의(demo)일 때 읽는 환경변수 이름
+ENV_REAL = ("APP_KEY", "APP_SECRET")               # 실전일 때 읽는 이름: 모의 주문기의 프로세스에 있으면 뜨지 않는다
+
+
+def env_keys(env):
+    """모의 전용 키 파일로 뜨는 길(키 저장소가 없는 서버)을 쓰는가 → (쓴다, 안 되는 까닭 또는 None).
+    MOCK_KEYS=env일 때만 쓴다(띄우는 스크립트가 모의 전용 파일을 읽었을 때 건다). 값은 읽지 않는다: 이름이 있는지 · 비었는지만 본다."""
+    if (env.get("MOCK_KEYS") or "") != "env":
+        return False, None
+    if any(env.get(k) for k in ENV_REAL):
+        return True, "실전 키 이름(APP_KEY · APP_SECRET)이 이 프로세스에 있음 — 모의 전용 키 파일만 읽게 띄운다(./live/run_mock.sh · cloud/mock.sh)"
+    if env.get("KIWOOM_PROFILE") or env.get("MOCK_PROFILE"):
+        return True, "KIWOOM_PROFILE · MOCK_PROFILE이 걸려 있음 — 모의 전용 키 파일로 뜰 때는 등록 이름을 쓰지 않는다"
+    if (env.get("KIWOOM_MODE") or "") != "demo":
+        return True, "모의 전용 키 파일에 KIWOOM_MODE=demo가 없음"
+    if not all(env.get(k) for k in ENV_DEMO):
+        return True, "모의 전용 키 파일에 APP_KEY_MOCK · APP_SECRET_MOCK이 없음(값은 사용자가 서버에서 직접 적는다)"
+    return True, None
+
+
 def connect(env=None):
-    """모의 등록으로 붙는 Broker. 키 값은 읽지 않는다(SDK가 자격 증명 저장소에서 쓴다). 안 되는 까닭은 모두 NotDemo로 낸다(다시 띄우지 않게)."""
+    """모의 등록으로 붙는 Broker. 키 값은 읽지 않는다(SDK가 자격 증명 저장소나 환경변수에서 쓴다). 안 되는 까닭은 모두 NotDemo로 낸다(다시 띄우지 않게)."""
     env = os.environ if env is None else env
+    via_env, why = env_keys(env)
+    if why:
+        raise NotDemo(why)
     try:
         import kiwoom
         from kiwoom.core.auth import get_base_url
-        profiles = {a: p.mode for a, p in kiwoom.load_profiles().items()}
+        profiles = {} if via_env else {a: p.mode for a, p in kiwoom.load_profiles().items()}
     except Exception as e:
         raise NotDemo("키움 등록을 읽지 못함(%s) — uvx --from kwcli python -m live.mock … 으로 돌린다" % type(e).__name__)
+    if via_env:                                                       # 서버: 등록(프로필)을 쓰지 않고 mode를 demo로 못박아 붙는다
+        try:
+            sel = kiwoom.describe_selection("demo")
+            if sel.mode != "demo" or getattr(sel, "uses_profile", False):
+                raise NotDemo("모의 전용 키 파일로 고른 것이 모의가 아님")
+            client = kiwoom.get_client("demo")
+        except NotDemo:
+            raise
+        except Exception as e:
+            raise NotDemo("모의 전용 키 파일로 붙지 못함(%s)" % type(e).__name__)
+        return Broker(client, base=lambda: get_base_url(client.auth.mode))
     alias, why = demo_profile(profiles, env.get("MOCK_PROFILE"))
     if why:
         raise NotDemo(why)
@@ -931,11 +967,15 @@ def _lock(name="mock.lock", busy="모의 주문기가 이미 돌고 있음 — �
 
 def cmd_check(a):
     b = connect()
-    print("모의 등록으로 붙음: mode=demo · %s" % MOCK_URL)
+    via_env = env_keys(os.environ)[0]
+    print("모의 %s 붙음: mode=demo · %s" % ("전용 키 파일로" if via_env else "등록으로", MOCK_URL))
     try:
-        import kiwoom
-        cur = kiwoom.describe_selection().mode                        # 지금 고른 등록(그림자 매매 · 수집기가 쓰는 것). 키 값은 읽지 않는다
-        print("지금 고른 등록(그림자 매매가 쓰는 것): %s" % ("실전 — 좋음" if cur == "real" else "모의 — 그림자 매매가 붙지 않는다. 터미널에서 kiwoomcli auth switch <실전 별칭>으로 되돌린다"))
+        if via_env:
+            print("키 저장소 없이 뜸(서버): 이 프로세스에는 모의 키만 있다. 그림자 매매는 제 프로세스에서 실전 키 파일로 따로 돈다")
+        else:
+            import kiwoom
+            cur = kiwoom.describe_selection().mode                    # 지금 고른 등록(그림자 매매 · 수집기가 쓰는 것). 키 값은 읽지 않는다
+            print("지금 고른 등록(그림자 매매가 쓰는 것): %s" % ("실전 — 좋음" if cur == "real" else "모의 — 그림자 매매가 붙지 않는다. 터미널에서 kiwoomcli auth switch <실전 별칭>으로 되돌린다"))
     except Exception as e:
         print("지금 고른 등록을 읽지 못함(%s)" % type(e).__name__)
     bad = 0
