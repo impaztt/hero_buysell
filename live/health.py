@@ -24,7 +24,7 @@ import subprocess
 import sys
 import time
 
-from live.preflight import KRX_OFF, LATE_CLOSE, LATE_OPEN, LAUNCH_RE, TEST_RE, shadow_pid   # 휴장일 · 늦게 여는 날 · 프로세스 줄의 모양은 한 곳에만 둔다
+from live.preflight import KRX_OFF, LATE_CLOSE, LATE_OPEN, LAUNCH_RE, TEST_RE, pgrep_full, shadow_pid   # 휴장일 · 늦게 여는 날 · 프로세스 줄의 모양은 한 곳에만 둔다
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 START, OPEN, CLOSE, END = 8 * 3600 + 36 * 60, 9 * 3600 + 60, 15 * 3600 + 30 * 60, 15 * 3600 + 40 * 60   # 08:36(띄운 뒤) · 09:01 · 15:30 · 15:40
@@ -33,7 +33,7 @@ START, OPEN, CLOSE, END = 8 * 3600 + 36 * 60, 9 * 3600 + 60, 15 * 3600 + 30 * 60
 def procs(run=subprocess.run):
     """[(pid, 뜬 날 YYYYMMDD 또는 None)] — 그림자 매매의 파이썬 프로세스. 못 읽으면 None."""
     try:
-        r = run(["pgrep", "-fl", "live.shadow live"], capture_output=True, text=True, timeout=5)
+        r = run(pgrep_full("live.shadow live"), capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         return None
     out = []
@@ -54,7 +54,7 @@ def launcher(run=subprocess.run):
     """띄우는 스크립트(live/run_shadow.sh)가 떠 있는가. 못 읽으면 None. 스크립트는 떠 있는데 파이썬이 아직 없을 때가 있다:
     망 기다림 · 토큰 · 판정 준비(08:35부터 몇 분), 죽은 뒤 다시 띄우기 전의 10초, 키움 등록이 모의 서버라 1분마다 다시 보는 동안."""
     try:
-        r = run(["pgrep", "-fl", "run_shadow.sh"], capture_output=True, text=True, timeout=5)
+        r = run(pgrep_full("run_shadow.sh"), capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.TimeoutExpired):
         return None
     # 시험을 띄운 스크립트(명령줄 끝에 --test)는 세지 않는다: 세면 진짜 실행이 없는 날 시험만 떠 있어도 종일 '띄우는 중'으로 읽어 알리지 않는다(검토 5 c1)

@@ -1,0 +1,29 @@
+[Unit]
+Description=hero_buysell 상황판(읽기 전용 — 주문 없음, 키를 읽지 않음, 밖으로 보내는 것 없음)
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@ROOT@
+Environment=TZ=Asia/Seoul
+Environment=LANG=C.UTF-8
+Environment=HOME=@HOME@
+Environment=PYTHONDONTWRITEBYTECODE=1
+# 여는 주소는 등록할 때 정한다(cloud/setup_server.sh --install-board [주소]). 기본은 이 서버 안에서만(127.0.0.1).
+# 모든 주소(0.0.0.0)나 공인 주소를 적으면 프로그램이 뜨지 않는다(web/board/server.py의 check_bind)
+ExecStart=/usr/bin/python3 -m web.board.server --bind @BIND@ --port 8787
+# 사설망 주소가 아직 안 붙었을 때(부팅 직후)는 뜨지 못한다 → 10초 뒤에 다시
+Restart=always
+RestartSec=10
+# 읽기만 한다는 것을 운영체제에서도 막아 둔다: 저장소 · 기록 폴더는 읽기 전용, 키움 키 파일은 아예 보이지 않게
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ReadOnlyPaths=@ROOT@
+InaccessiblePaths=-@HOME@/.config/hero_buysell/kiwoom.env
+InaccessiblePaths=-@HOME@/.config/hero_buysell/kiwoom_demo.env
+
+[Install]
+WantedBy=multi-user.target

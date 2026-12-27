@@ -5,6 +5,9 @@
 #   cloud/setup_server.sh --remove   타이머를 끄고 등록을 지운다(모의 주문기 것도 같이)
 #   cloud/setup_server.sh --install-mock   모의 주문기(키움 모의투자 서버 전용)를 평일 08:40에 띄우는 타이머만 등록한다. --install과 따로다(저절로 같이 등록되지 않는다)
 #   cloud/setup_server.sh --remove-mock    모의 주문기 타이머만 끄고 지운다
+#   cloud/setup_server.sh --install-board [주소]   상황판(읽기 전용 화면, 주문 없음)을 늘 띄워 둔다. 주소를 안 주면 이 서버 안에서만(127.0.0.1) 열린다.
+#                                                  휴대전화로 보려면 내 기기끼리의 사설망 주소를 준다(예: tailscale ip -4 가 알려 주는 100.x.y.z). 공인 주소 · 0.0.0.0은 받지 않는다
+#   cloud/setup_server.sh --remove-board   상황판만 끄고 지운다
 # 키는 다루지 않는다: 키움 키는 사용자가 이 서버의 터미널에서 직접 넣는다(cloud/README.md 3번).
 # 2026-12-25에 만들었고 리눅스에서 아직 돌려 보지 않았다. 처음 돌릴 때 나오는 오류는 그대로 알려 주면 고친다.
 set -eu
@@ -13,11 +16,41 @@ cd "$(dirname "$0")/.."
 ROOT=$(pwd); U=$(id -un); H=$HOME; OUT=cloud/out
 UNITS="hero-shadow.service hero-shadow.timer hero-daily.service hero-daily.timer"
 MOCK_UNITS="hero-mock.service hero-mock.timer"                    # 모의 주문기: --install-mock으로만 등록한다
+BOARD_UNITS="hero-board.service"                                  # 상황판(읽기 전용): --install-board로만 등록한다
 if [ "${1:-}" = "--remove" ]; then
-  sudo systemctl disable --now hero-shadow.timer hero-daily.timer hero-mock.timer 2> /dev/null || true
-  for u in $UNITS $MOCK_UNITS; do sudo rm -f "/etc/systemd/system/$u"; done
+  sudo systemctl disable --now hero-shadow.timer hero-daily.timer hero-mock.timer hero-board.service 2> /dev/null || true
+  for u in $UNITS $MOCK_UNITS $BOARD_UNITS; do sudo rm -f "/etc/systemd/system/$u"; done
   sudo systemctl daemon-reload
   echo "등록을 지웠다(돌고 있는 것이 있으면: sudo systemctl stop hero-shadow.service hero-mock.service)"; exit 0
+fi
+if [ "${1:-}" = "--remove-board" ]; then
+  sudo systemctl disable --now hero-board.service 2> /dev/null || true
+  for u in $BOARD_UNITS; do sudo rm -f "/etc/systemd/system/$u"; done
+  sudo systemctl daemon-reload
+  echo "상황판 등록을 지웠다(화면을 보는 열쇠까지 없애려면: rm ~/.config/hero_buysell/board_token)"; exit 0
+fi
+if [ "${1:-}" = "--install-board" ]; then
+  BIND="${2:-127.0.0.1}"
+  # 공개 인터넷으로 열리는 주소는 등록 전에 거절한다(프로그램도 뜰 때 한 번 더 본다)
+  python3 -c 'import sys; from web.board import server as S
+try:
+    S.check_bind(sys.argv[1])
+except S.Refuse as e:
+    sys.exit("등록하지 않음: %s" % e)' "$BIND"
+  mkdir -p "$OUT"
+  for u in $BOARD_UNITS; do sed -e "s|@USER@|$U|g" -e "s|@ROOT@|$ROOT|g" -e "s|@HOME@|$H|g" -e "s|@BIND@|$BIND|g" "cloud/systemd/$u" > "$OUT/$u"; sudo cp "$OUT/$u" /etc/systemd/system/; done
+  sudo systemctl daemon-reload
+  sudo systemctl enable hero-board.service
+  sudo systemctl restart hero-board.service
+  sleep 2; systemctl --no-pager --lines=0 status hero-board.service || true
+  if [ "$BIND" = 127.0.0.1 ] || [ "$BIND" = localhost ] || [ "$BIND" = ::1 ]; then
+    echo "상황판을 등록함: 이 서버 안에서만 열린다(http://127.0.0.1:8787). 휴대전화로 보는 법은 cloud/README.md '상황판'"
+  else
+    echo "상황판을 등록함. 휴대전화(같은 사설망에 든 기기)에서 아래 주소를 한 번 연다 — 그 뒤로는 열쇠 없이 열린다. 이 주소는 남에게 주지 않는다:"
+    echo "  http://$BIND:8787$(python3 -m web.board.server --link | tail -1)"
+  fi
+  echo "끄기: cloud/setup_server.sh --remove-board · 상태: systemctl status hero-board.service"
+  exit 0
 fi
 if [ "${1:-}" = "--remove-mock" ]; then
   sudo systemctl disable --now hero-mock.timer 2> /dev/null || true
@@ -59,6 +92,7 @@ python3 -W ignore -m unittest discover -s tests 2>&1 | tail -4 || true
 echo "== 6. 자동 실행 등록 파일 → $OUT/"
 mkdir -p "$OUT" collect/data/shadow
 for u in $UNITS $MOCK_UNITS; do sed -e "s|@USER@|$U|g" -e "s|@ROOT@|$ROOT|g" -e "s|@HOME@|$H|g" "cloud/systemd/$u" > "$OUT/$u"; done
+for u in $BOARD_UNITS; do sed -e "s|@USER@|$U|g" -e "s|@ROOT@|$ROOT|g" -e "s|@HOME@|$H|g" -e "s|@BIND@|127.0.0.1|g" "cloud/systemd/$u" > "$OUT/$u"; done
 if [ "${1:-}" = "--install" ]; then
   for u in $UNITS; do sudo cp "$OUT/$u" /etc/systemd/system/; done
   sudo systemctl daemon-reload
@@ -66,6 +100,7 @@ if [ "${1:-}" = "--install" ]; then
   systemctl list-timers 'hero-*' --no-pager || true
   echo "등록함. 노트북의 자동 실행은 꺼 두어야 한다(실시간 연결은 키 하나에 하나): 노트북에서 touch collect/data/shadow/OFF"
   echo "모의 주문기는 같이 등록되지 않았다. 모의 전용 키 파일을 두고 cloud/mock.sh check 가 된 뒤에: cloud/setup_server.sh --install-mock"
+  echo "상황판(휴대전화로 보는 화면)도 같이 등록되지 않았다: cloud/setup_server.sh --install-board [사설망 주소]"
 else
   echo "등록은 하지 않았다. 키 등록 · 자료 옮기기 · 연결 시험(cloud/README.md 3 ~ 5번) 뒤에: cloud/setup_server.sh --install"
 fi

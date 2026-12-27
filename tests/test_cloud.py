@@ -44,6 +44,17 @@ class PreflightOnServer(Base):
         for name in ("시계", "디스크"):                                           # 나머지 점검은 그대로 돈다
             self.assertEqual(rows[name]["st"], PF.OK, rows[name])
 
+    def test_process_list_asks_for_full_command_lines(self):
+        """리눅스의 pgrep -fl은 이름만 낸다(명령줄 전체는 -fa) → 서버에서 그림자 매매가 '안 떠 있음'으로 읽혔다. 맥의 명령은 그대로다."""
+        self.assertEqual(PF.pgrep_full("x", "darwin"), ["pgrep", "-fl", "x"])
+        self.assertEqual(PF.pgrep_full("x", "linux"), ["pgrep", "-fa", "x"])
+        self.assertEqual(PF.pgrep_full("x"), ["pgrep", "-fl" if sys.platform == "darwin" else "-fa", "x"])
+        for name in ("preflight.py", "health.py"):
+            self.assertNotRegex(read("live", name), r'"pgrep", "-f[la]",')                  # 플랫폼을 가리는 한 곳(pgrep_full)만 거친다
+        line = "4242 /usr/bin/python3 -m live.shadow live"                                  # 리눅스 pgrep -fa의 한 줄도 같은 꼴로 읽힌다
+        self.assertEqual(PF.shadow_pid(line), 4242)
+        self.assertIsNone(PF.shadow_pid("4242 python3"))                                    # -fl이 내던 꼴(이름만)은 읽히지 않는다
+
     def test_timer_file_present(self):
         unit = os.path.join(self.t.name, "hero-shadow.timer")
         open(unit, "w").close()
@@ -143,6 +154,43 @@ class Kit(unittest.TestCase):
         self.assertIn("Environment=TZ=Asia/Seoul", svc)
         self.assertRegex(tmr, r"OnCalendar=Mon\.\.Fri \*-\*-\* 08:40:00 Asia/Seoul")     # 그림자 매매(08:35) 뒤
         self.assertIn("WantedBy=timers.target", tmr)
+
+    def test_board_unit_is_read_only_and_private(self):
+        code = lambda t: "\n".join(line.split("#")[0] for line in t.splitlines())
+        raw = read("cloud", "systemd", "hero-board.service")
+        svc = raw.replace("@USER@", "u").replace("@ROOT@", "/r").replace("@HOME@", "/h").replace("@BIND@", "127.0.0.1")
+        self.assertNotRegex(svc, r"@[A-Z]+@")
+        self.assertIn("ExecStart=/usr/bin/python3 -m web.board.server --bind 127.0.0.1 --port 8787", svc)
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "web", "board", "server.py")))
+        self.assertNotIn("EnvironmentFile", code(svc))                            # 키 파일을 읽어 들이지 않는다
+        self.assertNotIn("0.0.0.0", code(svc))
+        for f in ("kiwoom.env", "kiwoom_demo.env"):                               # 키움 키 파일은 이 서비스에 아예 보이지 않는다
+            self.assertIn("InaccessiblePaths=-/h/.config/hero_buysell/%s\n" % f, svc)
+        self.assertIn("ReadOnlyPaths=/r\n", svc)                                  # 저장소 · 기록 폴더에 쓰지 못한다
+        self.assertIn("NoNewPrivileges=yes", svc)
+        self.assertIn("User=u\n", svc)
+        self.assertNotRegex(code(svc), r"kwcli|kiwoomcli|uvx|live\.mock|live\.shadow")     # 키움 도구도 주문기도 부르지 않는다
+
+    def test_board_is_a_separate_opt_in_and_refuses_public_addresses(self):
+        setup = read("cloud", "setup_server.sh")
+        self.assertEqual(re.search(r'(?m)^BOARD_UNITS="([^"]*)"', setup).group(1), "hero-board.service")
+        self.assertNotIn("hero-board", re.search(r'(?m)^UNITS="([^"]*)"', setup).group(1))
+        a = setup.index('if [ "${1:-}" = "--install" ]; then')
+        block = setup[a:setup.index("\nelse", a)]
+        self.assertNotIn("systemctl enable --now hero-board", block)              # --install은 상황판을 등록하지 않는다
+        self.assertNotIn("BOARD_UNITS", block)
+        a = setup.index('if [ "${1:-}" = "--install-board" ]; then')
+        block = setup[a:setup.index("\nfi\n", a)]
+        self.assertIn('BIND="${2:-127.0.0.1}"', block)                            # 주소를 안 주면 이 서버 안에서만
+        self.assertLess(block.index("S.check_bind(sys.argv[1])"), block.index("sudo cp"))   # 공개로 열리는 주소는 등록 파일을 쓰기 전에 거절한다
+        self.assertNotIn("kiwoom", block)
+        a = setup.index('if [ "${1:-}" = "--remove" ]; then')
+        self.assertIn("$BOARD_UNITS", setup[a:setup.index("\nfi\n", a)])          # 모두 지울 때는 상황판도 같이
+        # 등록 스크립트가 쓰는 한 줄짜리 검사가 실제로 거절하고 받아 주는지(이 맥에서 그대로 돌려 본다)
+        snippet = re.search(r"python3 -c '(import sys; from web\.board import server as S.*?)' \"\$BIND\"", setup, re.S).group(1)
+        for addr, want in (("0.0.0.0", 1), ("::", 1), ("8.8.8.8", 1), ("127.0.0.1", 0), ("100.101.102.103", 0), ("10.0.0.7", 0)):
+            r = subprocess.run([sys.executable, "-c", snippet, addr], cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(r.returncode, want, (addr, r.stderr))
 
     def test_mock_timer_is_a_separate_opt_in(self):
         setup = read("cloud", "setup_server.sh")

@@ -39,6 +39,11 @@ TEST_RE = re.compile(r" --test(?: |$)")                     # 시험 실행(SHAD
 LAUNCH_RE = re.compile(r"^\d+ (?:\S*/)?(?:ba)?sh (?:\S*/)?run_shadow\.sh(?: |$)")   # pgrep -fl 의 한 줄: "<pid> /bin/bash …/live/run_shadow.sh"
 
 
+def pgrep_full(pattern, platform=None):
+    """명령줄 전체를 'pid 명령줄' 한 줄씩 내는 pgrep 명령. 맥은 -fl, 리눅스(procps)는 -fl이 이름만 내므로 -fa(검토: 서버에서 '안 떠 있음'으로 읽히던 것)."""
+    return ["pgrep", "-fl" if (platform or sys.platform) == "darwin" else "-fa", pattern]
+
+
 def shadow_pid(line):
     """pgrep -fl 의 한 줄이 그림자 매매의 진짜 실행이면 그 pid, 아니면 None(uv 껍데기 · 편집기 · grep · 시험 실행)."""
     m = PROC_RE.match(line)
@@ -191,14 +196,14 @@ class Probe:
 
     def pids(self, pattern=None):
         """그림자 매매의 파이썬 프로세스들. uv 껍데기와, 같은 글자가 명령줄에 든 다른 프로세스(편집기 · grep · 다른 셸)는 세지 않는다. 못 읽으면 None."""
-        rc, out = self.run(["pgrep", "-fl", PROC], timeout=5)
+        rc, out = self.run(pgrep_full(PROC), timeout=5)
         if rc not in (0, 1):
             return None
         return [p for p in (shadow_pid(x) for x in out.splitlines()) if p is not None and p != os.getpid()]
 
     def launching(self):
         """띄우는 스크립트(live/run_shadow.sh)가 떠 있는가. 못 읽으면 None."""
-        rc, out = self.run(["pgrep", "-fl", "run_shadow.sh"], timeout=5)
+        rc, out = self.run(pgrep_full("run_shadow.sh"), timeout=5)
         return None if rc not in (0, 1) else any(LAUNCH_RE.match(x) and not TEST_RE.search(x) for x in out.splitlines())   # 시험을 띄운 스크립트(… run_shadow.sh --test)는 세지 않는다(검토 5 c1)
 
     def born(self, pid):
