@@ -2,7 +2,7 @@
 
 노트북을 꺼 두어도 그림자 매매(주문 없음)와 장 뒤 묶음이 날마다 돌게 하는 묶음이다.
 
-**지금 상태(2026-12-25)**: 파일만 만들었다. **리눅스에서 아직 한 번도 돌려 보지 않았다.** 맥에서 확인한 것은 맥 쪽 동작이 그대로라는 것(시험 통과)과 스크립트 문법뿐이다. 서버는 사용자가 만들고, 키도 사용자가 서버에서 직접 넣는다. 주문 코드는 없다.
+**지금 상태(2026-12-27)**: 파일만 만들었다. **리눅스에서 아직 한 번도 돌려 보지 않았다.** 맥에서 확인한 것은 맥 쪽 동작이 그대로라는 것(시험 통과)과 스크립트 문법뿐이다. 서버는 사용자가 만들고, 키도 사용자가 서버에서 직접 넣는다. 실전 주문 코드는 없다. 모의 주문기(키움 모의투자 서버 전용)는 따로 등록할 때만 돈다(아래 '모의 주문기').
 
 ## 왜 옮기나
 
@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | 평일 08:35 | 그림자 매매(`live/run_shadow.sh`, 맥과 같은 스크립트) | `hero-shadow.timer` |
 | 평일 15:50 | 장 뒤 묶음(`cloud/daily_server.sh` → `./daily.sh --no-web`) | `hero-daily.timer` |
+| 평일 08:40(따로 등록했을 때만) | 모의 주문기(`live/run_mock.sh`, 모의투자 서버 전용) | `hero-mock.timer` |
 
 웹페이지 · 그림은 서버에서 만들지 않는다. 보는 쪽(노트북)에서 `cloud/pull_results.sh`로 기록을 당겨 와 만든다.
 
@@ -62,11 +63,41 @@
    systemctl list-timers 'hero-*'
    ```
 
+## 모의 주문기(모의투자 서버 전용)
+
+가상 장부의 주문할 일을 키움 **모의투자 서버에만** 내는 프로그램이다(`docs/handoff.md` §4-66 · §4-67). 실전으로 보내는 길은 없다. 그림자 매매가 같은 서버에서 돌고 있어야 한다(그 장부를 따라 낸다). **리눅스에서도, 키움 모의 서버에도 아직 붙여 보지 못했다.**
+
+서버에는 키 저장소가 없어 모의 키도 파일에 놓인다. 실전 키 파일과 **따로** 두고, 모의 주문기는 모의 전용 파일만 읽는다.
+
+1. 키움 사이트에서 모의투자용 키에 **서버의 IP를 등록**한다(모의투자 참가 신청 · 모의 키 발급이 먼저다).
+2. 모의 전용 키 파일을 만든다. 모의 키는 실전과 **이름이 다르다**(`APP_KEY_MOCK` · `APP_SECRET_MOCK`).
+   ```bash
+   cp cloud/kiwoom_demo.env.example ~/.config/hero_buysell/kiwoom_demo.env
+   chmod 600 ~/.config/hero_buysell/kiwoom_demo.env && nano ~/.config/hero_buysell/kiwoom_demo.env   # 값은 여기에만 적는다
+   ```
+3. 붙는지 본다(주문 없음). 장중에는 1주 시험까지.
+   ```bash
+   cloud/mock.sh check            # 모의 서버 · 조회
+   cloud/mock.sh probe            # 장중: 1주 접수 → 취소. 되면 cloud/mock.sh probe --fill
+   ```
+4. 잘 되면 평일 08:40에 저절로 뜨게 등록한다. `--install`과 따로다.
+   ```bash
+   cloud/setup_server.sh --install-mock
+   tail -30 collect/data/shadow/mock_run_$(date +%Y%m%d).txt
+   ```
+
+멈추기: `touch collect/data/shadow/MOCK_OFF`(매수도 매도도 새로 내지 않는다) → 모의 계좌에 든 것은 `cloud/mock.sh flatten` → 등록 지우기 `cloud/setup_server.sh --remove-mock`.
+
+실전 키가 모의 주문기에 닿지 않게 하는 것: 읽는 스크립트(`live/mock_env.sh`)가 실전 키 이름을 그 프로세스에서 지우고 모의 이름 셋만 꺼낸다. 파일을 남이 읽을 수 있거나 파일에 실전 키 이름이 있으면 띄우지 않는다. 주문기는 실전 키 이름이 보이면 뜨지 않고, 보낼 때마다 mode와 서버 주소를 다시 본다. `hero-mock.service`는 실전 키 파일을 읽지 않는다.
+
+**한 곳에서만 돌린다.** 노트북에서 모의 주문기를 돌리고 있었다면 그쪽을 먼저 멈춘다.
+
 ## 날마다 보기
 
 ```bash
 tail -30 collect/data/shadow/run_$(date +%Y%m%d).txt     # 그림자 매매
 tail -30 collect/data/shadow/daily_$(date +%Y%m%d).txt   # 장 뒤 묶음
+python3 -m live.mock report                              # 모의 주문 대 가상 장부(모의 주문기를 돌리는 날)
 python3 -m live.notify --tail 20                         # 알림(서버에서는 파일에만 남는다)
 python3 -m live.preflight                                # 서버에서는 전원 · 덮개 · 잠을 건너뛴다
 ```
@@ -92,6 +123,7 @@ cloud/setup_server.sh --remove                # 등록을 지운다
 ## 맥과 다른 점(코드)
 
 - `live/run_shadow.sh`: 잠 막기(`caffeinate`) · 충전기 확인(`pmset`)은 맥에서만. 어제 뜬 프로세스의 시작 날은 리눅스에서 `date -d`로 읽는다.
+- `live/run_mock.sh`: 모의 전용 키 파일이 있으면 그것으로 뜬다(`live/mock_env.sh`). 파일이 없는 맥에서는 전과 같이 키체인의 모의 등록으로 뜬다.
 - `live/notify.py`: 맥 알림 센터는 맥에서만. 파일(`notify.jsonl`)에는 어디서나 남는다.
 - `live/preflight.py`: 서버에서는 전원 · 덮개 · 잠 · 깨우기 예약을 건너뛰고, 자동 실행은 systemd 등록 파일을, 시계는 `chronyc tracking`을 본다.
 - 판정 · 수집에 쓰는 파이썬은 3.13으로 맞춘다(`UV_PYTHON`).
